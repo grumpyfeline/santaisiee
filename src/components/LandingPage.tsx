@@ -81,7 +81,7 @@ export function LandingPage() {
             <button
               type="button"
               onClick={() => navigate('auth')}
-              className="inline-flex items-center justify-center gap-gutter-xs px-5 py-2.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-120 whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded-lg bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-120 whitespace-nowrap shrink-0"
             >
               <span>Log In or Sign Up</span>
             </button>
@@ -97,10 +97,10 @@ export function LandingPage() {
             <div className="lg:col-span-6 flex flex-col items-start gap-gutter-lg text-left">
               <span
                 role="status"
-                className="inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm"
+                className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-secondary"
               >
                 <span className="w-2 h-2 rounded-full bg-light-secondary" aria-hidden="true" />
-                <span className="font-label text-label-sm">Platform Operasional Venue • Real-time</span>
+                <span>Platform Operasional Venue • Real-time</span>
               </span>
 
               <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">
@@ -115,7 +115,7 @@ export function LandingPage() {
               <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
                 <a
                   href="#demo"
-                  className="inline-flex items-center justify-center gap-gutter-sm px-7 py-3.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-120 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-lg bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-120 whitespace-nowrap shrink-0"
                 >
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     calendar_today
@@ -125,7 +125,7 @@ export function LandingPage() {
                 <button
                   type="button"
                   onClick={() => navigate('capacity')}
-                  className="inline-flex items-center justify-center gap-gutter-xs px-6 py-3.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-120 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-gutter-xs px-5 py-3 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-120 whitespace-nowrap shrink-0"
                 >
                   <span>Coba Console Live</span>
                 </button>
@@ -150,14 +150,14 @@ export function LandingPage() {
                   <div
                     role="tablist"
                     aria-label="Mode pratinjau aplikasi"
-                    className="inline-flex items-center gap-1 p-1 rounded-full bg-light-surface-container-low border border-light-outline-variant"
+                    className="inline-flex items-center gap-1 p-1 rounded-lg bg-light-surface-container-low border border-light-outline-variant"
                   >
                     <button
                       type="button"
                       role="tab"
                       aria-selected={previewTab === 'capacity'}
                       onClick={() => setPreviewTab('capacity')}
-                      className={`px-3 py-1 rounded-full font-label text-label-sm transition-colors duration-120 whitespace-nowrap ${
+                      className={`px-3 py-1 rounded-md font-label text-label-sm transition-colors duration-120 whitespace-nowrap ${
                         previewTab === 'capacity'
                           ? 'bg-light-surface-container-lowest text-light-primary border border-light-outline-variant shadow-xs'
                           : 'text-light-on-surface-variant hover:text-light-on-surface'
@@ -170,7 +170,7 @@ export function LandingPage() {
                       role="tab"
                       aria-selected={previewTab === 'queue'}
                       onClick={() => setPreviewTab('queue')}
-                      className={`px-3 py-1 rounded-full font-label text-label-sm transition-colors duration-120 whitespace-nowrap ${
+                      className={`px-3 py-1 rounded-md font-label text-label-sm transition-colors duration-120 whitespace-nowrap ${
                         previewTab === 'queue'
                           ? 'bg-light-surface-container-lowest text-light-primary border border-light-outline-variant shadow-xs'
                           : 'text-light-on-surface-variant hover:text-light-on-surface'
@@ -193,7 +193,7 @@ export function LandingPage() {
                               Pemindaian gerbang &amp; estimasi pengunjung
                             </p>
                           </div>
-                          <span className="inline-flex items-center px-3 py-1 rounded-full bg-primary-soft text-light-primary font-mono text-mono-md tabular-nums">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-primary-soft text-light-primary font-mono text-mono-md tabular-nums">
                             84%
                           </span>
                         </header>
@@ -275,7 +275,7 @@ export function LandingPage() {
                               Status antrean real-time &amp; pengalihan ke jalur alternatif
                             </p>
                           </div>
-                          <span className="inline-flex items-center px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
                             12 Staf Aktif
                           </span>
                         </header>
@@ -316,7 +316,7 @@ export function LandingPage() {
                         <button
                           type="button"
                           onClick={() => navigate('staff')}
-                          className="px-4 py-2 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-surface-container whitespace-nowrap shrink-0"
+                          className="px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-surface-container whitespace-nowrap shrink-0"
                         >
                           Buka Menu Staf
                         </button>
@@ -348,8 +348,8 @@ export function LandingPage() {
               <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-lg text-left">
                 <div className="flex flex-col gap-gutter-md">
                   <div className="flex items-center justify-between gap-gutter-md">
-                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-primary-soft text-light-primary font-label text-label-sm">
-                      Capacity Monitoring
+                    <span className="font-label text-label-sm text-light-primary">
+                      CAPACITY MONITORING
                     </span>
                     <span className="material-symbols-outlined text-light-primary text-headline-md" aria-hidden="true">
                       analytics
@@ -385,7 +385,7 @@ export function LandingPage() {
                   <button
                     type="button"
                     onClick={() => navigate('capacity')}
-                    className="self-start px-4 py-2 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors duration-120 whitespace-nowrap"
+                    className="self-start px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors duration-120 whitespace-nowrap"
                   >
                     Buka Capacity Monitoring →
                   </button>
@@ -396,8 +396,8 @@ export function LandingPage() {
               <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-lg text-left">
                 <div className="flex flex-col gap-gutter-md">
                   <div className="flex items-center justify-between gap-gutter-md">
-                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
-                      Queue &amp; Crowd
+                    <span className="font-label text-label-sm text-light-secondary">
+                      QUEUE &amp; CROWD
                     </span>
                     <span
                       className="material-symbols-outlined text-light-secondary text-headline-md"
@@ -412,7 +412,7 @@ export function LandingPage() {
                   </h3>
 
                   <p className="font-body text-body-md text-light-on-surface-variant text-left">
-                    Atur jumlah jalur pemindaian aktif, pantau titik padat pada peta 2D, dan alihkan antrean gerbang
+                    Atur jumlah jalur pemindaian aktif, pantau titik padat pada peta semi-3D, dan tugaskan staf lapangan
                     secara instan.
                   </p>
                 </div>
@@ -440,7 +440,7 @@ export function LandingPage() {
                   <button
                     type="button"
                     onClick={() => navigate('crowd-queue')}
-                    className="self-start px-4 py-2 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors duration-120 whitespace-nowrap"
+                    className="self-start px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors duration-120 whitespace-nowrap"
                   >
                     Buka Queue &amp; Crowd →
                   </button>
@@ -451,8 +451,8 @@ export function LandingPage() {
               <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-lg text-left">
                 <div className="flex flex-col gap-gutter-md">
                   <div className="flex items-center justify-between gap-gutter-md">
-                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-primary-soft text-light-primary font-label text-label-sm">
-                      Operasional Staf
+                    <span className="font-label text-label-sm text-light-primary">
+                      OPERASIONAL STAF
                     </span>
                     <span className="material-symbols-outlined text-light-primary text-headline-md" aria-hidden="true">
                       badge
@@ -464,8 +464,8 @@ export function LandingPage() {
                   </h3>
 
                   <p className="font-body text-body-md text-light-on-surface-variant text-left">
-                    Panitia menerima notifikasi pengalihan arus, menandai tugas selesai, dan mengirim laporan kendala
-                    langsung ke pusat kendali.
+                    Panitia menerima notifikasi penugasan, menandai tugas selesai, dan mengirim laporan kendala langsung
+                    ke pusat kendali.
                   </p>
                 </div>
 
@@ -488,7 +488,7 @@ export function LandingPage() {
                   <button
                     type="button"
                     onClick={() => navigate('staff')}
-                    className="self-start px-4 py-2 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors duration-120 whitespace-nowrap"
+                    className="self-start px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors duration-120 whitespace-nowrap"
                   >
                     Buka Operasional Staf →
                   </button>
@@ -503,8 +503,8 @@ export function LandingPage() {
           <div className="max-w-7xl mx-auto px-gutter-md sm:px-page-margin">
             <div className="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-gutter-lg sm:p-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
               <div className="lg:col-span-5 flex flex-col gap-gutter-md text-left">
-                <span className="inline-flex self-start items-center px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
-                  Mulai Uji Coba Venue
+                <span className="font-label text-label-sm text-light-secondary">
+                  MULAI UJI COBA VENUE
                 </span>
                 <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance">
                   Siapkan workspace event Anda dalam hitungan menit.
@@ -607,13 +607,13 @@ export function LandingPage() {
                   <div className="pt-gutter-sm flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
                     <button
                       type="submit"
-                      className="inline-flex items-center justify-center gap-gutter-sm px-7 py-3.5 rounded-full bg-light-surface-container-lowest border-2 border-light-primary text-light-primary font-label text-label-lg hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-120 whitespace-nowrap shrink-0"
+                      className="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-lg bg-light-surface-container-lowest border-2 border-light-primary text-light-primary font-label text-label-lg hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-120 whitespace-nowrap shrink-0"
                     >
                       <span>Kirim Permintaan Demo</span>
                     </button>
                     {demoSubmitted && (
                       <span
-                        className="font-body text-body-sm text-light-on-secondary-container bg-light-secondary-container px-4 py-2 rounded-full text-left"
+                        className="font-body text-body-sm text-light-on-secondary-container bg-light-secondary-container px-4 py-2 rounded-lg text-left"
                         role="status"
                       >
                         {demoFeedback || 'Permintaan demo tercatat. Tim Santai Sie! akan menghubungi Anda.'}

@@ -70,7 +70,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
           aria-label="Buka menu navigasi"
           aria-expanded={mobileOpen}
           onClick={() => setMobileOpen((o) => !o)}
-          className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface"
+          className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface"
         >
           <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
             {mobileOpen ? 'close' : 'menu'}
@@ -110,7 +110,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
               <label htmlFor="sidebar-venue-select" className="font-label text-label-sm text-light-on-surface-variant">
                 VENUE AKTIF
               </label>
-              <span className="inline-flex items-center gap-gutter-xs px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+              <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-light-secondary">
                 <span className="w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true" />
                 <span>Live</span>
               </span>
@@ -271,7 +271,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
               type="button"
               onClick={() => setDummyFeedback('')}
               aria-label="Tutup pemberitahuan"
-              className="px-3 py-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container shrink-0"
+              className="px-3 py-1 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container shrink-0"
             >
               Tutup
             </button>
@@ -300,7 +300,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
                 type="button"
                 onClick={() => setActiveModal(null)}
                 aria-label="Tutup dialog"
-                className="w-9 h-9 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:bg-light-surface-container"
+                className="w-9 h-9 rounded-lg border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:bg-light-surface-container"
               >
                 <span className="material-symbols-outlined text-title-md">close</span>
               </button>
@@ -337,7 +337,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors"
+                className="px-5 py-2.5 rounded-lg bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors"
               >
                 Simpan &amp; Tutup
               </button>
@@ -363,7 +363,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
                 type="button"
                 onClick={() => setActiveModal(null)}
                 aria-label="Tutup pengaturan"
-                className="w-9 h-9 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:bg-light-surface-container"
+                className="w-9 h-9 rounded-lg border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:bg-light-surface-container"
               >
                 <span className="material-symbols-outlined text-title-md">close</span>
               </button>
@@ -397,7 +397,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
               <button
                 type="button"
                 onClick={handleSeedDummy}
-                className="self-start mt-gutter-xs px-4 py-2 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors"
+                className="self-start mt-gutter-xs px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors"
               >
                 Muat Data Dummy Sekarang
               </button>
@@ -407,7 +407,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors"
+                className="px-5 py-2.5 rounded-lg bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors"
               >
                 Terapkan Pengaturan
               </button>

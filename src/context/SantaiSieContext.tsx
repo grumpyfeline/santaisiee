@@ -10,7 +10,23 @@ import type {
   StaffTask,
   FieldReport,
   DemoRequestPayload,
+  StaffMember,
+  DeploymentZone,
+  DeploymentRecord,
+  StaffNotificationItem,
+  DeploymentActivityEntry,
+  DeploymentPriority,
+  StaffSpecialization,
+  DeploymentStatus,
+  StaffAssignment,
 } from '../types/santai';
+import {
+  createInitialStaffPool,
+  createInitialDeploymentZones,
+  createInitialDeployments,
+  createInitialNotifications,
+  createInitialActivityTimeline,
+} from '../data/deploymentDefaults';
 
 const STORAGE_KEY = 'santai_sie_dummy_db_v1';
 
@@ -25,6 +41,11 @@ interface VenueOperationalState {
   scanLogs: ScanLogEntry[];
   tasks: StaffTask[];
   fieldReports: FieldReport[];
+  staffPool: StaffMember[];
+  deploymentZones: DeploymentZone[];
+  deployments: DeploymentRecord[];
+  staffNotifications: StaffNotificationItem[];
+  deploymentActivity: DeploymentActivityEntry[];
 }
 
 interface StoredDemoRequest {
@@ -380,6 +401,26 @@ const DEFAULT_ALERT = {
   time: '18:14 WIB',
 };
 
+function createInitialVenueOp(venueId: VenueId): VenueOperationalState {
+  return {
+    safeThreshold: 85,
+    entryRestricted: false,
+    gateLanes: '2',
+    exitBOpen: false,
+    queueRedirected: false,
+    staffNotified: false,
+    latestStaffAlert: { ...DEFAULT_ALERT },
+    scanLogs: DUMMY_SCAN_LOGS_BY_VENUE[venueId].map((s) => ({ ...s })),
+    tasks: DUMMY_TASKS_BY_VENUE[venueId].map((t) => ({ ...t })),
+    fieldReports: DUMMY_REPORTS_BY_VENUE[venueId].map((r) => ({ ...r })),
+    staffPool: createInitialStaffPool(venueId),
+    deploymentZones: createInitialDeploymentZones(venueId),
+    deployments: createInitialDeployments(venueId),
+    staffNotifications: createInitialNotifications(venueId),
+    deploymentActivity: createInitialActivityTimeline(venueId),
+  };
+}
+
 function createInitialDb(): DummyDatabaseSnapshot {
   return {
     activeVenueId: 'nuanu',
@@ -397,30 +438,8 @@ function createInitialDb(): DummyDatabaseSnapshot {
       },
     },
     venueStates: {
-      nuanu: {
-        safeThreshold: 85,
-        entryRestricted: false,
-        gateLanes: '2',
-        exitBOpen: false,
-        queueRedirected: false,
-        staffNotified: false,
-        latestStaffAlert: { ...DEFAULT_ALERT },
-        scanLogs: DUMMY_SCAN_LOGS_BY_VENUE.nuanu.map((s) => ({ ...s })),
-        tasks: DUMMY_TASKS_BY_VENUE.nuanu.map((t) => ({ ...t })),
-        fieldReports: DUMMY_REPORTS_BY_VENUE.nuanu.map((r) => ({ ...r })),
-      },
-      'bali-arts': {
-        safeThreshold: 85,
-        entryRestricted: false,
-        gateLanes: '2',
-        exitBOpen: false,
-        queueRedirected: false,
-        staffNotified: false,
-        latestStaffAlert: { ...DEFAULT_ALERT },
-        scanLogs: DUMMY_SCAN_LOGS_BY_VENUE['bali-arts'].map((s) => ({ ...s })),
-        tasks: DUMMY_TASKS_BY_VENUE['bali-arts'].map((t) => ({ ...t })),
-        fieldReports: DUMMY_REPORTS_BY_VENUE['bali-arts'].map((r) => ({ ...r })),
-      },
+      nuanu: createInitialVenueOp('nuanu'),
+      'bali-arts': createInitialVenueOp('bali-arts'),
     },
     demoRequests: INITIAL_DEMO_REQUESTS.map((d) => ({ ...d })),
   };
@@ -445,6 +464,42 @@ function mergeVenueWithFallback(parsedVenue: VenueConfig | undefined, fallbackVe
   };
 }
 
+function mergeVenueStateWithFallback(
+  parsedOp: Partial<VenueOperationalState> | undefined,
+  fallbackOp: VenueOperationalState,
+): VenueOperationalState {
+  if (!parsedOp) return fallbackOp;
+  return {
+    ...fallbackOp,
+    ...parsedOp,
+    latestStaffAlert: parsedOp.latestStaffAlert ?? fallbackOp.latestStaffAlert,
+    scanLogs: Array.isArray(parsedOp.scanLogs) ? parsedOp.scanLogs : fallbackOp.scanLogs,
+    tasks: Array.isArray(parsedOp.tasks) ? parsedOp.tasks : fallbackOp.tasks,
+    fieldReports: Array.isArray(parsedOp.fieldReports) ? parsedOp.fieldReports : fallbackOp.fieldReports,
+    staffPool:
+      Array.isArray(parsedOp.staffPool) && parsedOp.staffPool.length > 0 ? parsedOp.staffPool : fallbackOp.staffPool,
+    deploymentZones:
+      Array.isArray(parsedOp.deploymentZones) && parsedOp.deploymentZones.length > 0
+        ? parsedOp.deploymentZones.map((dz, idx) => ({
+            ...fallbackOp.deploymentZones[idx],
+            ...dz,
+            draftStaffIds: Array.isArray(dz.draftStaffIds) ? dz.draftStaffIds : [],
+            draftTitle: typeof dz.draftTitle === 'string' ? dz.draftTitle : `Penugasan ${dz.locationName}`,
+            draftInstructions: typeof dz.draftInstructions === 'string' ? dz.draftInstructions : '',
+            draftNotes: typeof dz.draftNotes === 'string' ? dz.draftNotes : '',
+          }))
+        : fallbackOp.deploymentZones,
+    deployments: Array.isArray(parsedOp.deployments) ? parsedOp.deployments : fallbackOp.deployments,
+    staffNotifications: Array.isArray(parsedOp.staffNotifications)
+      ? parsedOp.staffNotifications
+      : fallbackOp.staffNotifications,
+    deploymentActivity:
+      Array.isArray(parsedOp.deploymentActivity) && parsedOp.deploymentActivity.length > 0
+        ? parsedOp.deploymentActivity
+        : fallbackOp.deploymentActivity,
+  };
+}
+
 function loadDummyDb(): DummyDatabaseSnapshot {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -460,15 +515,32 @@ function loadDummyDb(): DummyDatabaseSnapshot {
         nuanu: mergeVenueWithFallback(parsed.venues?.nuanu, fallback.venues.nuanu),
         'bali-arts': mergeVenueWithFallback(parsed.venues?.['bali-arts'], fallback.venues['bali-arts']),
       },
-      venueStates:
-        parsed.venueStates?.nuanu && parsed.venueStates?.['bali-arts']
-          ? parsed.venueStates
-          : fallback.venueStates,
+      venueStates: {
+        nuanu: mergeVenueStateWithFallback(parsed.venueStates?.nuanu, fallback.venueStates.nuanu),
+        'bali-arts': mergeVenueStateWithFallback(parsed.venueStates?.['bali-arts'], fallback.venueStates['bali-arts']),
+      },
       demoRequests: Array.isArray(parsed.demoRequests) ? parsed.demoRequests : fallback.demoRequests,
     };
   } catch {
     return createInitialDb();
   }
+}
+
+function formatWibTime(): string {
+  return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':') + ' WIB';
+}
+
+function deriveDeploymentStatus(assignments: StaffAssignment[], currentStatus: DeploymentStatus): DeploymentStatus {
+  if (currentStatus === 'Cancelled') return 'Cancelled';
+  if (assignments.length === 0) return 'Awaiting Response';
+  if (assignments.every((a) => a.status === 'Declined')) return 'Declined';
+  if (assignments.every((a) => a.status === 'Completed' || a.status === 'Declined')) {
+    return assignments.some((a) => a.status === 'Completed') ? 'Completed' : 'Declined';
+  }
+  if (assignments.some((a) => a.status === 'In Progress')) return 'In Progress';
+  if (assignments.some((a) => a.status === 'On Site')) return 'On Site';
+  if (assignments.some((a) => a.status === 'Accepted')) return 'Accepted';
+  return 'Awaiting Response';
 }
 
 function getInitialRoute(): AppRoute {
@@ -519,6 +591,70 @@ interface SantaiSieContextValue {
   registerAccount: (name: string, username: string, password: string) => { ok: boolean; message: string };
   selectRoleAndEnter: (role: UserRole) => void;
   logoutToAuth: () => void;
+  /* Staff Deployment Integrated State & Actions */
+  staffPool: StaffMember[];
+  deploymentZones: DeploymentZone[];
+  deployments: DeploymentRecord[];
+  staffNotifications: StaffNotificationItem[];
+  deploymentActivity: DeploymentActivityEntry[];
+  assignStaffToZoneDraft: (staffId: string, zoneId: string) => { ok: boolean; message?: string };
+  moveStaffBetweenZoneDrafts: (staffId: string, fromZoneId: string, toZoneId: string) => void;
+  removeStaffFromZoneDraft: (staffId: string, zoneId: string) => void;
+  saveDeploymentDraft: (
+    zoneId: string,
+    patch: {
+      draftTitle: string;
+      draftInstructions: string;
+      draftNotes: string;
+      priority: DeploymentPriority;
+      requiredSpecialization: StaffSpecialization;
+      targetCount: number;
+      issue?: string;
+      linkedReportId?: string;
+    },
+  ) => void;
+  cancelZoneDraft: (zoneId: string) => void;
+  createDeploymentZone: (payload: {
+    mapPinId: string;
+    mapPointNumber: string;
+    locationName: string;
+    issue?: string;
+    requiredSpecialization?: StaffSpecialization;
+    targetCount?: number;
+    priority?: DeploymentPriority;
+    linkedReportId?: string;
+  }) => string;
+  confirmDeployStaff: (
+    zoneId: string,
+    config: {
+      title: string;
+      instructions: string;
+      notes: string;
+      priority: DeploymentPriority;
+      requiredSpecialization: StaffSpecialization;
+      targetCount: number;
+      linkedReportId?: string;
+    },
+  ) => { ok: boolean; message: string; deploymentId?: string };
+  respondToAssignment: (
+    deploymentId: string,
+    assignmentId: string,
+    response: 'accept' | 'decline',
+    reason?: string,
+  ) => void;
+  updateAssignmentProgress: (
+    deploymentId: string,
+    assignmentId: string,
+    stage: 'onsite' | 'in_progress' | 'completed',
+    completionNotes?: string,
+  ) => void;
+  cancelDeployment: (deploymentId: string) => void;
+  reassignDeploymentStaff: (
+    deploymentId: string,
+    newStaffId: string,
+    replaceAssignmentId?: string,
+  ) => { ok: boolean; message: string };
+  markNotificationRead: (notificationId: string) => void;
 }
 
 const SantaiSieContext = createContext<SantaiSieContextValue | null>(null);
@@ -615,23 +751,47 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const adjustZoneCheckIn = useCallback((zoneId: string, delta: number) => {
+    const now = new Date();
+    const timeStr = now.toTimeString().slice(0, 8);
+
     setDbState((prev) => {
       const vid = prev.activeVenueId;
       const venue = prev.venues[vid];
+      const op = prev.venueStates[vid];
+      const targetZone = venue.zones.find((z) => z.id === zoneId);
+      if (!targetZone) return prev;
+
+      const nextCurrent = clampInteger(targetZone.current + delta, 0, targetZone.max);
+      const appliedDelta = nextCurrent - targetZone.current;
+      if (appliedDelta === 0) return prev;
+
+      const scanEntry: ScanLogEntry = {
+        id: `scan-cap-${Date.now()}`,
+        time: timeStr,
+        gate: targetZone.name,
+        ticketCategory: `Penyesuaian (${appliedDelta > 0 ? `+${appliedDelta}` : appliedDelta})`,
+        status: appliedDelta > 0 ? 'Masuk' : 'Keluar',
+      };
+
       return {
         ...prev,
         venues: {
           ...prev.venues,
           [vid]: {
             ...venue,
-            recentIncrement: Math.max(0, venue.recentIncrement + (delta > 0 ? delta : 0)),
+            recentIncrement: Math.max(0, venue.recentIncrement + (appliedDelta > 0 ? appliedDelta : 0)),
             zones: venue.zones.map((z) => {
               if (z.id !== zoneId) return z;
-              const nextCurrent = clampInteger(z.current + delta, 0, z.max);
-              const appliedDelta = nextCurrent - z.current;
               const nextQueued = Math.max(0, z.queued - appliedDelta);
               return { ...z, current: nextCurrent, queued: nextQueued };
             }),
+          },
+        },
+        venueStates: {
+          ...prev.venueStates,
+          [vid]: {
+            ...op,
+            scanLogs: [scanEntry, ...op.scanLogs].slice(0, 6),
           },
         },
       };
@@ -645,8 +805,23 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
 
     setDbState((prev) => {
       const vid = prev.activeVenueId;
+      const venue = prev.venues[vid];
       const op = prev.venueStates[vid];
       const next = !op.entryRestricted;
+      const firstZone = venue.zones[0];
+
+      // Restricting Gerbang A holds ~60 visitors in queue; lifting restriction checks them back in
+      const shiftAmount = next
+        ? Math.min(60, firstZone.current)
+        : Math.min(60, firstZone.queued, Math.max(0, firstZone.max - firstZone.current));
+
+      const updatedZones = venue.zones.map((z, idx) => {
+        if (idx !== 0 || shiftAmount === 0) return z;
+        return next
+          ? { ...z, current: z.current - shiftAmount, queued: z.queued + shiftAmount }
+          : { ...z, current: z.current + shiftAmount, queued: Math.max(0, z.queued - shiftAmount) };
+      });
+
       const nextAlert = next
         ? {
             title: 'Peringatan Kapasitas: Pembatasan Gerbang A Aktif',
@@ -661,6 +836,14 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
 
       return {
         ...prev,
+        venues: {
+          ...prev.venues,
+          [vid]: {
+            ...venue,
+            recentIncrement: !next ? venue.recentIncrement + shiftAmount : venue.recentIncrement,
+            zones: updatedZones,
+          },
+        },
         venueStates: {
           ...prev.venueStates,
           [vid]: {
@@ -674,14 +857,53 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setGateLanes = useCallback((lanes: '2' | '4' | '6') => {
+    const laneStep = (val: '2' | '4' | '6') => (val === '2' ? 0 : val === '4' ? 1 : 2);
+
     setDbState((prev) => {
       const vid = prev.activeVenueId;
+      const venue = prev.venues[vid];
+      const op = prev.venueStates[vid];
+      const diff = laneStep(lanes) - laneStep(op.gateLanes);
+      if (diff === 0) return prev;
+
+      let processedIntoVenue = 0;
+      const updatedZones = venue.zones.map((z) => {
+        if (diff > 0) {
+          // Opening more scan lanes processes queued attendees into checked-in
+          const rate = diff === 2 ? 0.55 : 0.32;
+          const wantCheckIn = Math.round(z.queued * rate);
+          const room = Math.max(0, z.max - z.current);
+          const moved = Math.min(wantCheckIn, room, z.queued);
+          processedIntoVenue += moved;
+          return {
+            ...z,
+            current: z.current + moved,
+            queued: Math.max(0, z.queued - moved),
+          };
+        }
+        // Reducing lanes backs up queue from incoming check-ins
+        const backToQueue = Math.min(z.current, Math.abs(diff) * 20);
+        return {
+          ...z,
+          current: z.current - backToQueue,
+          queued: z.queued + backToQueue,
+        };
+      });
+
       return {
         ...prev,
+        venues: {
+          ...prev.venues,
+          [vid]: {
+            ...venue,
+            recentIncrement: Math.max(0, venue.recentIncrement + processedIntoVenue),
+            zones: updatedZones,
+          },
+        },
         venueStates: {
           ...prev.venueStates,
           [vid]: {
-            ...prev.venueStates[vid],
+            ...op,
             gateLanes: lanes,
           },
         },
@@ -692,14 +914,48 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
   const toggleExitB = useCallback(() => {
     setDbState((prev) => {
       const vid = prev.activeVenueId;
+      const venue = prev.venues[vid];
       const op = prev.venueStates[vid];
+      const nextOpen = !op.exitBOpen;
+
+      const updatedZones = venue.zones.map((z, idx) => {
+        if (idx === 0) {
+          if (nextOpen) {
+            return {
+              ...z,
+              current: Math.max(0, z.current - 50),
+              queued: Math.max(0, z.queued - 25),
+            };
+          }
+          return {
+            ...z,
+            current: Math.min(z.max, z.current + 50),
+            queued: z.queued + 25,
+          };
+        }
+        if (idx === 3) {
+          return {
+            ...z,
+            current: nextOpen ? Math.max(0, z.current - 25) : Math.min(z.max, z.current + 25),
+          };
+        }
+        return z;
+      });
+
       return {
         ...prev,
+        venues: {
+          ...prev.venues,
+          [vid]: {
+            ...venue,
+            zones: updatedZones,
+          },
+        },
         venueStates: {
           ...prev.venueStates,
           [vid]: {
             ...op,
-            exitBOpen: !op.exitBOpen,
+            exitBOpen: nextOpen,
           },
         },
       };
@@ -709,14 +965,79 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
   const toggleQueueRedirect = useCallback(() => {
     setDbState((prev) => {
       const vid = prev.activeVenueId;
+      const venue = prev.venues[vid];
       const op = prev.venueStates[vid];
+      const nextRedirected = !op.queueRedirected;
+      const z0 = venue.zones[0];
+      const z2 = venue.zones[2];
+
+      let updatedZones = venue.zones;
+      let addedToAlternate = 0;
+
+      if (z0 && z2) {
+        if (nextRedirected) {
+          // Redirect queue & overflow from primary zone (Gerbang Timur / Amphi) to alternate park zone (zone 2)
+          const queueShift = Math.min(80, Math.round(z0.queued * 0.5));
+          const crowdShift = Math.min(60, Math.max(0, z2.max - z2.current), z0.current);
+          const checkInAlternate = Math.min(Math.round(queueShift * 0.6), Math.max(0, z2.max - z2.current - crowdShift));
+          addedToAlternate = checkInAlternate;
+
+          updatedZones = venue.zones.map((z, idx) => {
+            if (idx === 0) {
+              return {
+                ...z,
+                current: Math.max(0, z.current - crowdShift),
+                queued: Math.max(0, z.queued - queueShift),
+              };
+            }
+            if (idx === 2) {
+              return {
+                ...z,
+                current: Math.min(z.max, z.current + crowdShift + checkInAlternate),
+                queued: z.queued + Math.max(0, queueShift - checkInAlternate),
+              };
+            }
+            return z;
+          });
+        } else {
+          // Restore baseline distribution back to primary zone
+          const restoreCrowd = Math.min(60, z2.current, Math.max(0, z0.max - z0.current));
+          const restoreQueue = Math.min(80, z2.queued + 40);
+          updatedZones = venue.zones.map((z, idx) => {
+            if (idx === 0) {
+              return {
+                ...z,
+                current: Math.min(z.max, z.current + restoreCrowd),
+                queued: z.queued + restoreQueue,
+              };
+            }
+            if (idx === 2) {
+              return {
+                ...z,
+                current: Math.max(0, z.current - restoreCrowd - Math.min(40, z.current)),
+                queued: Math.max(0, z.queued - 32),
+              };
+            }
+            return z;
+          });
+        }
+      }
+
       return {
         ...prev,
+        venues: {
+          ...prev.venues,
+          [vid]: {
+            ...venue,
+            recentIncrement: venue.recentIncrement + addedToAlternate,
+            zones: updatedZones,
+          },
+        },
         venueStates: {
           ...prev.venueStates,
           [vid]: {
             ...op,
-            queueRedirected: !op.queueRedirected,
+            queueRedirected: nextRedirected,
           },
         },
       };
@@ -768,6 +1089,7 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
     const status: 'Masuk' | 'Keluar' = isExit ? 'Keluar' : 'Masuk';
     const gate = gates[nextSeq % gates.length];
     const ticketCategory = cats[nextSeq % cats.length];
+    const targetZoneIdx = gate.includes('Utara') ? 2 : 0;
 
     const entry: ScanLogEntry = {
       id: `scan-sim-${Date.now()}-${nextSeq}`,
@@ -781,9 +1103,7 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
       const vid = prev.activeVenueId;
       const venue = prev.venues[vid];
       const op = prev.venueStates[vid];
-      const firstZone = venue.zones[0];
       const delta = isExit ? -1 : 1;
-      const nextCurrent = clampInteger(firstZone.current + delta, 0, firstZone.max);
 
       return {
         ...prev,
@@ -792,7 +1112,12 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
           [vid]: {
             ...venue,
             recentIncrement: venue.recentIncrement + (isExit ? 0 : 1),
-            zones: venue.zones.map((z, idx) => (idx === 0 ? { ...z, current: nextCurrent } : z)),
+            zones: venue.zones.map((z, idx) => {
+              if (idx !== targetZoneIdx) return z;
+              const nextCurrent = clampInteger(z.current + delta, 0, z.max);
+              const nextQueued = !isExit && z.queued > 0 ? z.queued - 1 : z.queued;
+              return { ...z, current: nextCurrent, queued: nextQueued };
+            }),
           },
         },
         venueStates: {
@@ -843,10 +1168,22 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
 
     setDbState((prev) => {
       const vid = prev.activeVenueId;
+      const venue = prev.venues[vid];
       const op = prev.venueStates[vid];
       const shouldCloseExitB = cleanLoc === 'Pintu Keluar B' && cleanIssue.includes('Tertutup');
+      const isHighCrowdAtEastGate = cleanLoc === 'Gerbang Timur' && cleanIssue.includes('Kepadatan');
+
       return {
         ...prev,
+        venues: {
+          ...prev.venues,
+          [vid]: {
+            ...venue,
+            zones: isHighCrowdAtEastGate
+              ? venue.zones.map((z, idx) => (idx === 0 ? { ...z, queued: z.queued + 25 } : z))
+              : venue.zones,
+          },
+        },
         venueStates: {
           ...prev.venueStates,
           [vid]: {
@@ -994,6 +1331,791 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
     navigate('auth');
   }, [navigate]);
 
+  const assignStaffToZoneDraft = useCallback(
+    (staffId: string, zoneId: string): { ok: boolean; message?: string } => {
+      let result: { ok: boolean; message?: string } = { ok: true };
+      setDbState((prev) => {
+        const vid = prev.activeVenueId;
+        const op = prev.venueStates[vid];
+        const staff = op.staffPool.find((s) => s.id === staffId);
+        const zone = op.deploymentZones.find((z) => z.id === zoneId);
+        if (!staff || !zone) {
+          result = { ok: false, message: 'Staf atau zona penugasan tidak ditemukan.' };
+          return prev;
+        }
+        const hasConflictingActive = op.deployments.some(
+          (d) =>
+            d.status !== 'Cancelled' &&
+            d.status !== 'Completed' &&
+            d.status !== 'Declined' &&
+            d.assignments.some((a) => a.staffId === staffId && a.status !== 'Declined' && a.status !== 'Completed'),
+        );
+        if (staff.status !== 'Available' || hasConflictingActive) {
+          result = {
+            ok: false,
+            message: `${staff.name} sedang tidak tersedia (${staff.status}) atau memiliki penugasan aktif.`,
+          };
+          return prev;
+        }
+        if (zone.draftStaffIds.includes(staffId)) {
+          return prev;
+        }
+        return {
+          ...prev,
+          venueStates: {
+            ...prev.venueStates,
+            [vid]: {
+              ...op,
+              staffPool: op.staffPool.map((s) =>
+                s.id === staffId ? { ...s, status: 'Reserved', activeLocationName: zone.locationName } : s,
+              ),
+              deploymentZones: op.deploymentZones.map((z) =>
+                z.id === zoneId ? { ...z, draftStaffIds: [...z.draftStaffIds, staffId] } : z,
+              ),
+            },
+          },
+        };
+      });
+      return result;
+    },
+    [],
+  );
+
+  const moveStaffBetweenZoneDrafts = useCallback((staffId: string, fromZoneId: string, toZoneId: string) => {
+    if (fromZoneId === toZoneId) return;
+    setDbState((prev) => {
+      const vid = prev.activeVenueId;
+      const op = prev.venueStates[vid];
+      const toZone = op.deploymentZones.find((z) => z.id === toZoneId);
+      if (!toZone) return prev;
+
+      return {
+        ...prev,
+        venueStates: {
+          ...prev.venueStates,
+          [vid]: {
+            ...op,
+            staffPool: op.staffPool.map((s) =>
+              s.id === staffId ? { ...s, status: 'Reserved', activeLocationName: toZone.locationName } : s,
+            ),
+            deploymentZones: op.deploymentZones.map((z) => {
+              if (z.id === fromZoneId) {
+                return { ...z, draftStaffIds: z.draftStaffIds.filter((id) => id !== staffId) };
+              }
+              if (z.id === toZoneId && !z.draftStaffIds.includes(staffId)) {
+                return { ...z, draftStaffIds: [...z.draftStaffIds, staffId] };
+              }
+              return z;
+            }),
+          },
+        },
+      };
+    });
+  }, []);
+
+  const removeStaffFromZoneDraft = useCallback((staffId: string, zoneId: string) => {
+    setDbState((prev) => {
+      const vid = prev.activeVenueId;
+      const op = prev.venueStates[vid];
+      return {
+        ...prev,
+        venueStates: {
+          ...prev.venueStates,
+          [vid]: {
+            ...op,
+            staffPool: op.staffPool.map((s) =>
+              s.id === staffId && s.status === 'Reserved'
+                ? { ...s, status: 'Available', activeLocationName: undefined }
+                : s,
+            ),
+            deploymentZones: op.deploymentZones.map((z) =>
+              z.id === zoneId ? { ...z, draftStaffIds: z.draftStaffIds.filter((id) => id !== staffId) } : z,
+            ),
+          },
+        },
+      };
+    });
+  }, []);
+
+  const saveDeploymentDraft = useCallback(
+    (
+      zoneId: string,
+      patch: {
+        draftTitle: string;
+        draftInstructions: string;
+        draftNotes: string;
+        priority: DeploymentPriority;
+        requiredSpecialization: StaffSpecialization;
+        targetCount: number;
+        issue?: string;
+        linkedReportId?: string;
+      },
+    ) => {
+      setDbState((prev) => {
+        const vid = prev.activeVenueId;
+        const op = prev.venueStates[vid];
+        return {
+          ...prev,
+          venueStates: {
+            ...prev.venueStates,
+            [vid]: {
+              ...op,
+              deploymentZones: op.deploymentZones.map((z) =>
+                z.id === zoneId
+                  ? {
+                      ...z,
+                      draftTitle: sanitizeBoundedString(patch.draftTitle, 120) || z.draftTitle,
+                      draftInstructions: sanitizeBoundedString(patch.draftInstructions, 400),
+                      draftNotes: sanitizeBoundedString(patch.draftNotes, 400),
+                      priority: patch.priority,
+                      requiredSpecialization: patch.requiredSpecialization,
+                      targetCount: clampInteger(patch.targetCount, 1, 20),
+                      issue: patch.issue ? sanitizeBoundedString(patch.issue, 160) : z.issue,
+                      linkedReportId: patch.linkedReportId ?? z.linkedReportId,
+                    }
+                  : z,
+              ),
+            },
+          },
+        };
+      });
+    },
+    [],
+  );
+
+  const cancelZoneDraft = useCallback((zoneId: string) => {
+    setDbState((prev) => {
+      const vid = prev.activeVenueId;
+      const op = prev.venueStates[vid];
+      const zone = op.deploymentZones.find((z) => z.id === zoneId);
+      if (!zone) return prev;
+      const releasedIds = new Set(zone.draftStaffIds);
+
+      return {
+        ...prev,
+        venueStates: {
+          ...prev.venueStates,
+          [vid]: {
+            ...op,
+            staffPool: op.staffPool.map((s) =>
+              releasedIds.has(s.id) && s.status === 'Reserved'
+                ? { ...s, status: 'Available', activeLocationName: undefined }
+                : s,
+            ),
+            deploymentZones: op.deploymentZones.map((z) => (z.id === zoneId ? { ...z, draftStaffIds: [] } : z)),
+          },
+        },
+      };
+    });
+  }, []);
+
+  const createDeploymentZone = useCallback(
+    (payload: {
+      mapPinId: string;
+      mapPointNumber: string;
+      locationName: string;
+      issue?: string;
+      requiredSpecialization?: StaffSpecialization;
+      targetCount?: number;
+      priority?: DeploymentPriority;
+      linkedReportId?: string;
+    }): string => {
+      const existing = dbState.venueStates[dbState.activeVenueId].deploymentZones.find(
+        (z) => z.mapPinId === payload.mapPinId,
+      );
+      if (existing) {
+        if (payload.linkedReportId || payload.issue) {
+          setDbState((prev) => {
+            const vid = prev.activeVenueId;
+            const op = prev.venueStates[vid];
+            return {
+              ...prev,
+              venueStates: {
+                ...prev.venueStates,
+                [vid]: {
+                  ...op,
+                  deploymentZones: op.deploymentZones.map((z) =>
+                    z.id === existing.id
+                      ? {
+                          ...z,
+                          issue: payload.issue ? sanitizeBoundedString(payload.issue, 160) : z.issue,
+                          linkedReportId: payload.linkedReportId ?? z.linkedReportId,
+                        }
+                      : z,
+                  ),
+                },
+              },
+            };
+          });
+        }
+        return existing.id;
+      }
+
+      const newId = `dz-${payload.mapPinId}-${Date.now()}`;
+      const newZone: DeploymentZone = {
+        id: newId,
+        locationName: sanitizeBoundedString(payload.locationName, 80) || `Titik #${payload.mapPointNumber}`,
+        mapPinId: payload.mapPinId,
+        mapPointNumber: payload.mapPointNumber,
+        issue:
+          sanitizeBoundedString(payload.issue ?? '', 160) ||
+          `Kebutuhan dukungan operasional di ${payload.locationName}`,
+        requiredSpecialization: payload.requiredSpecialization ?? 'Crowd Control',
+        targetCount: clampInteger(payload.targetCount ?? 2, 1, 20),
+        priority: payload.priority ?? 'Medium',
+        draftStaffIds: [],
+        draftTitle: `Penugasan ${payload.locationName}`,
+        draftInstructions: `Pantau arus pengunjung dan pastikan akses di ${payload.locationName} berjalan aman.`,
+        draftNotes: '',
+        linkedReportId: payload.linkedReportId,
+      };
+
+      setDbState((prev) => {
+        const vid = prev.activeVenueId;
+        const op = prev.venueStates[vid];
+        if (op.deploymentZones.some((z) => z.mapPinId === payload.mapPinId)) {
+          return prev;
+        }
+        return {
+          ...prev,
+          venueStates: {
+            ...prev.venueStates,
+            [vid]: {
+              ...op,
+              deploymentZones: [...op.deploymentZones, newZone],
+            },
+          },
+        };
+      });
+
+      return newId;
+    },
+    [dbState.activeVenueId, dbState.venueStates],
+  );
+
+  const confirmDeployStaff = useCallback(
+    (
+      zoneId: string,
+      config: {
+        title: string;
+        instructions: string;
+        notes: string;
+        priority: DeploymentPriority;
+        requiredSpecialization: StaffSpecialization;
+        targetCount: number;
+        linkedReportId?: string;
+      },
+    ): { ok: boolean; message: string; deploymentId?: string } => {
+      const vid = dbState.activeVenueId;
+      const venue = dbState.venues[vid];
+      const op = dbState.venueStates[vid];
+      const zone = op.deploymentZones.find((z) => z.id === zoneId);
+
+      if (!zone) {
+        return { ok: false, message: 'Zona deployment tidak ditemukan.' };
+      }
+      if (zone.draftStaffIds.length === 0) {
+        return { ok: false, message: 'Pilih atau seret minimal 1 staf ke dalam zona sebelum melakukan deployment.' };
+      }
+
+      const conflicting = zone.draftStaffIds.find((sid) =>
+        op.deployments.some(
+          (d) =>
+            d.status !== 'Cancelled' &&
+            d.status !== 'Completed' &&
+            d.status !== 'Declined' &&
+            d.assignments.some((a) => a.staffId === sid && a.status !== 'Declined' && a.status !== 'Completed'),
+        ),
+      );
+      if (conflicting) {
+        const sName = op.staffPool.find((s) => s.id === conflicting)?.name ?? conflicting;
+        return { ok: false, message: `${sName} masih terdaftar dalam deployment aktif lain.` };
+      }
+
+      const timeStr = formatWibTime();
+      const deploymentId = `dep-${Date.now()}`;
+      const assignedByName = dbState.currentUser?.name ?? 'Raka Pratama';
+      const cleanTitle = sanitizeBoundedString(config.title, 120) || `Penugasan ${zone.locationName}`;
+      const cleanInstructions =
+        sanitizeBoundedString(config.instructions, 400) || `Segera menuju ${zone.locationName} dan amankan area.`;
+      const cleanNotes = sanitizeBoundedString(config.notes, 400);
+      const linkedRep = config.linkedReportId ?? zone.linkedReportId;
+
+      const assignments: StaffAssignment[] = zone.draftStaffIds
+        .map((sid): StaffAssignment | null => {
+          const staff = op.staffPool.find((s) => s.id === sid);
+          if (!staff) return null;
+          return {
+            id: `asg-${deploymentId}-${sid}`,
+            deploymentId,
+            staffId: staff.id,
+            staffName: staff.name,
+            staffInitials: staff.initials,
+            specialization: staff.specialization,
+            status: 'Awaiting Response',
+            updatedAt: timeStr,
+          };
+        })
+        .filter((a): a is StaffAssignment => a !== null);
+
+      const newRecord: DeploymentRecord = {
+        id: deploymentId,
+        venueId: vid,
+        zoneId: zone.id,
+        mapPinId: zone.mapPinId,
+        mapPointNumber: zone.mapPointNumber,
+        title: cleanTitle,
+        locationName: zone.locationName,
+        instructions: cleanInstructions,
+        notes: cleanNotes || undefined,
+        priority: config.priority,
+        requiredSpecialization: config.requiredSpecialization,
+        targetCount: clampInteger(config.targetCount, 1, 20),
+        assignedBy: assignedByName,
+        createdAt: timeStr,
+        status: 'Awaiting Response',
+        assignments,
+        linkedReportId: linkedRep,
+      };
+
+      const newNotifications: StaffNotificationItem[] = assignments.map((asg) => ({
+        id: `notif-${asg.id}`,
+        deploymentId,
+        assignmentId: asg.id,
+        staffId: asg.staffId,
+        staffName: asg.staffName,
+        title: cleanTitle,
+        destination: `${zone.locationName} (#${zone.mapPointNumber})`,
+        instructions: cleanInstructions,
+        priority: config.priority,
+        assignedBy: assignedByName,
+        venueName: venue.name,
+        timestamp: timeStr,
+        read: false,
+      }));
+
+      const newActivity: DeploymentActivityEntry = {
+        id: `act-${deploymentId}`,
+        timestamp: timeStr,
+        actor: assignedByName,
+        action: 'Deployment Dikirim',
+        detail: `${cleanTitle} ke ${zone.locationName} (#${zone.mapPointNumber}) • ${assignments.length} staf (${assignments.map((a) => a.staffName).join(', ')})`,
+        deploymentId,
+        locationName: zone.locationName,
+      };
+
+      const deployedSet = new Set(assignments.map((a) => a.staffId));
+      const asgByStaff = new Map(assignments.map((a) => [a.staffId, a.id]));
+
+      setDbState((prev) => {
+        const currentOp = prev.venueStates[vid];
+        return {
+          ...prev,
+          venueStates: {
+            ...prev.venueStates,
+            [vid]: {
+              ...currentOp,
+              staffNotified: true,
+              latestStaffAlert: {
+                title: `Penugasan Baru (${config.priority}): ${cleanTitle}`,
+                body: `Tujuan: ${zone.locationName} (#${zone.mapPointNumber}) • Staf: ${assignments.map((a) => a.staffName).join(', ')}. ${cleanInstructions}`,
+                time: timeStr,
+              },
+              staffPool: currentOp.staffPool.map((s) =>
+                deployedSet.has(s.id)
+                  ? {
+                      ...s,
+                      status: 'Deployed',
+                      activeAssignmentId: asgByStaff.get(s.id),
+                      activeLocationName: zone.locationName,
+                      workloadCount: s.workloadCount + 1,
+                    }
+                  : s,
+              ),
+              deploymentZones: currentOp.deploymentZones.map((z) =>
+                z.id === zoneId
+                  ? {
+                      ...z,
+                      draftStaffIds: [],
+                      draftTitle: cleanTitle,
+                      draftInstructions: cleanInstructions,
+                      draftNotes: cleanNotes,
+                      priority: config.priority,
+                      requiredSpecialization: config.requiredSpecialization,
+                      targetCount: clampInteger(config.targetCount, 1, 20),
+                    }
+                  : z,
+              ),
+              deployments: [newRecord, ...currentOp.deployments],
+              staffNotifications: [...newNotifications, ...currentOp.staffNotifications],
+              deploymentActivity: [newActivity, ...currentOp.deploymentActivity],
+              fieldReports: linkedRep
+                ? currentOp.fieldReports.map((rep) =>
+                    rep.id === linkedRep ? { ...rep, linkedDeploymentId: deploymentId } : rep,
+                  )
+                : currentOp.fieldReports,
+            },
+          },
+        };
+      });
+
+      return {
+        ok: true,
+        message: `${assignments.length} staf berhasil dikerahkan ke ${zone.locationName} (#${zone.mapPointNumber}). Notifikasi telah dikirim ke dashboard staf.`,
+        deploymentId,
+      };
+    },
+    [dbState.activeVenueId, dbState.currentUser?.name, dbState.venueStates, dbState.venues],
+  );
+
+  const respondToAssignment = useCallback(
+    (deploymentId: string, assignmentId: string, response: 'accept' | 'decline', reason?: string) => {
+      const timeStr = formatWibTime();
+      const cleanReason = sanitizeBoundedString(reason ?? '', 240);
+
+      setDbState((prev) => {
+        const vid = prev.activeVenueId;
+        const op = prev.venueStates[vid];
+        const dep = op.deployments.find((d) => d.id === deploymentId);
+        const targetAsg = dep?.assignments.find((a) => a.id === assignmentId);
+        if (!dep || !targetAsg) return prev;
+
+        const nextAsgStatus = response === 'accept' ? 'Accepted' : 'Declined';
+        const nextAssignments = dep.assignments.map((a) =>
+          a.id === assignmentId
+            ? {
+                ...a,
+                status: nextAsgStatus as StaffAssignment['status'],
+                acceptedAt: response === 'accept' ? timeStr : a.acceptedAt,
+                declineReason: response === 'decline' ? cleanReason || 'Tidak ada alasan tambahan.' : undefined,
+                updatedAt: timeStr,
+              }
+            : a,
+        );
+
+        const nextDepStatus = deriveDeploymentStatus(nextAssignments, dep.status);
+        const activityEntry: DeploymentActivityEntry = {
+          id: `act-${Date.now()}-${targetAsg.staffId}`,
+          timestamp: timeStr,
+          actor: targetAsg.staffName,
+          action: response === 'accept' ? 'Tugas Diterima' : 'Tugas Ditolak',
+          detail:
+            response === 'accept'
+              ? `${targetAsg.staffName} menerima penugasan ke ${dep.locationName} (#${dep.mapPointNumber}).`
+              : `${targetAsg.staffName} menolak penugasan ke ${dep.locationName}${cleanReason ? ` — Alasan: ${cleanReason}` : '.'}`,
+          deploymentId: dep.id,
+          locationName: dep.locationName,
+        };
+
+        return {
+          ...prev,
+          venueStates: {
+            ...prev.venueStates,
+            [vid]: {
+              ...op,
+              staffPool: op.staffPool.map((s) => {
+                if (s.id !== targetAsg.staffId) return s;
+                if (response === 'decline') {
+                  return {
+                    ...s,
+                    status: 'Available',
+                    activeAssignmentId: undefined,
+                    activeLocationName: undefined,
+                    workloadCount: Math.max(0, s.workloadCount - 1),
+                  };
+                }
+                return { ...s, status: 'Deployed', activeLocationName: dep.locationName };
+              }),
+              deployments: op.deployments.map((d) =>
+                d.id === deploymentId ? { ...d, assignments: nextAssignments, status: nextDepStatus } : d,
+              ),
+              staffNotifications: op.staffNotifications.map((n) =>
+                n.assignmentId === assignmentId ? { ...n, read: true } : n,
+              ),
+              deploymentActivity: [activityEntry, ...op.deploymentActivity],
+            },
+          },
+        };
+      });
+    },
+    [],
+  );
+
+  const updateAssignmentProgress = useCallback(
+    (
+      deploymentId: string,
+      assignmentId: string,
+      stage: 'onsite' | 'in_progress' | 'completed',
+      completionNotes?: string,
+    ) => {
+      const timeStr = formatWibTime();
+      const cleanNotes = sanitizeBoundedString(completionNotes ?? '', 300);
+
+      setDbState((prev) => {
+        const vid = prev.activeVenueId;
+        const op = prev.venueStates[vid];
+        const dep = op.deployments.find((d) => d.id === deploymentId);
+        const targetAsg = dep?.assignments.find((a) => a.id === assignmentId);
+        if (!dep || !targetAsg) return prev;
+
+        const nextAsgStatus: StaffAssignment['status'] =
+          stage === 'onsite' ? 'On Site' : stage === 'in_progress' ? 'In Progress' : 'Completed';
+
+        const nextAssignments = dep.assignments.map((a) =>
+          a.id === assignmentId
+            ? {
+                ...a,
+                status: nextAsgStatus,
+                onSiteAt: stage === 'onsite' ? timeStr : a.onSiteAt,
+                completedAt: stage === 'completed' ? timeStr : a.completedAt,
+                completionNotes: stage === 'completed' ? cleanNotes || 'Penanganan lokasi selesai.' : a.completionNotes,
+                updatedAt: timeStr,
+              }
+            : a,
+        );
+
+        const nextDepStatus = deriveDeploymentStatus(nextAssignments, dep.status);
+        const actionLabel =
+          stage === 'onsite'
+            ? 'Tiba di Lokasi (On Site)'
+            : stage === 'in_progress'
+              ? 'Sedang Dikerjakan'
+              : 'Tugas Selesai';
+
+        const activityEntry: DeploymentActivityEntry = {
+          id: `act-${Date.now()}-${targetAsg.staffId}`,
+          timestamp: timeStr,
+          actor: targetAsg.staffName,
+          action: actionLabel,
+          detail:
+            stage === 'completed'
+              ? `${targetAsg.staffName} menyelesaikan penugasan di ${dep.locationName}${cleanNotes ? ` — Catatan: ${cleanNotes}` : '.'}`
+              : `${targetAsg.staffName} menandai status "${nextAsgStatus}" di ${dep.locationName}.`,
+          deploymentId: dep.id,
+          locationName: dep.locationName,
+        };
+
+        return {
+          ...prev,
+          venueStates: {
+            ...prev.venueStates,
+            [vid]: {
+              ...op,
+              staffPool: op.staffPool.map((s) => {
+                if (s.id !== targetAsg.staffId) return s;
+                if (stage === 'completed') {
+                  return {
+                    ...s,
+                    status: 'Available',
+                    activeAssignmentId: undefined,
+                    activeLocationName: undefined,
+                  };
+                }
+                return { ...s, status: 'On Site', activeLocationName: dep.locationName };
+              }),
+              deployments: op.deployments.map((d) =>
+                d.id === deploymentId ? { ...d, assignments: nextAssignments, status: nextDepStatus } : d,
+              ),
+              deploymentActivity: [activityEntry, ...op.deploymentActivity],
+            },
+          },
+        };
+      });
+    },
+    [],
+  );
+
+  const cancelDeployment = useCallback((deploymentId: string) => {
+    const timeStr = formatWibTime();
+
+    setDbState((prev) => {
+      const vid = prev.activeVenueId;
+      const op = prev.venueStates[vid];
+      const dep = op.deployments.find((d) => d.id === deploymentId);
+      if (!dep || dep.status === 'Cancelled' || dep.status === 'Completed') return prev;
+
+      const actorName = prev.currentUser?.name ?? 'Event Organizer';
+      const activeAssignedStaffIds = new Set(
+        dep.assignments.filter((a) => a.status !== 'Completed' && a.status !== 'Declined').map((a) => a.staffId),
+      );
+
+      const activityEntry: DeploymentActivityEntry = {
+        id: `act-cancel-${Date.now()}`,
+        timestamp: timeStr,
+        actor: actorName,
+        action: 'Deployment Dibatalkan',
+        detail: `Penugasan "${dep.title}" di ${dep.locationName} dibatalkan oleh admin.`,
+        deploymentId: dep.id,
+        locationName: dep.locationName,
+      };
+
+      return {
+        ...prev,
+        venueStates: {
+          ...prev.venueStates,
+          [vid]: {
+            ...op,
+            staffPool: op.staffPool.map((s) =>
+              activeAssignedStaffIds.has(s.id)
+                ? {
+                    ...s,
+                    status: 'Available',
+                    activeAssignmentId: undefined,
+                    activeLocationName: undefined,
+                  }
+                : s,
+            ),
+            deployments: op.deployments.map((d) =>
+              d.id === deploymentId ? { ...d, status: 'Cancelled' } : d,
+            ),
+            deploymentActivity: [activityEntry, ...op.deploymentActivity],
+          },
+        },
+      };
+    });
+  }, []);
+
+  const reassignDeploymentStaff = useCallback(
+    (deploymentId: string, newStaffId: string, replaceAssignmentId?: string): { ok: boolean; message: string } => {
+      const vid = dbState.activeVenueId;
+      const venue = dbState.venues[vid];
+      const op = dbState.venueStates[vid];
+      const dep = op.deployments.find((d) => d.id === deploymentId);
+      const newStaff = op.staffPool.find((s) => s.id === newStaffId);
+
+      if (!dep || !newStaff) {
+        return { ok: false, message: 'Data deployment atau staf pengganti tidak ditemukan.' };
+      }
+
+      const hasConflict = op.deployments.some(
+        (d) =>
+          d.status !== 'Cancelled' &&
+          d.status !== 'Completed' &&
+          d.status !== 'Declined' &&
+          d.assignments.some((a) => a.staffId === newStaffId && a.status !== 'Declined' && a.status !== 'Completed'),
+      );
+      if (newStaff.status !== 'Available' || hasConflict) {
+        return { ok: false, message: `${newStaff.name} sedang tidak tersedia untuk penugasan ulang.` };
+      }
+
+      const timeStr = formatWibTime();
+      const actorName = dbState.currentUser?.name ?? 'Raka Pratama';
+      const replacedAsg = replaceAssignmentId
+        ? dep.assignments.find((a) => a.id === replaceAssignmentId)
+        : undefined;
+
+      const newAssignment: StaffAssignment = {
+        id: `asg-re-${Date.now()}-${newStaff.id}`,
+        deploymentId: dep.id,
+        staffId: newStaff.id,
+        staffName: newStaff.name,
+        staffInitials: newStaff.initials,
+        specialization: newStaff.specialization,
+        status: 'Awaiting Response',
+        updatedAt: timeStr,
+      };
+
+      const nextAssignments = replacedAsg
+        ? dep.assignments.map((a) => (a.id === replacedAsg.id ? newAssignment : a))
+        : [...dep.assignments, newAssignment];
+      const nextDepStatus = deriveDeploymentStatus(nextAssignments, dep.status === 'Cancelled' ? 'Awaiting Response' : dep.status);
+
+      const newNotif: StaffNotificationItem = {
+        id: `notif-${newAssignment.id}`,
+        deploymentId: dep.id,
+        assignmentId: newAssignment.id,
+        staffId: newStaff.id,
+        staffName: newStaff.name,
+        title: `${dep.title} (Penugasan Ulang)`,
+        destination: `${dep.locationName} (#${dep.mapPointNumber})`,
+        instructions: dep.instructions,
+        priority: dep.priority,
+        assignedBy: actorName,
+        venueName: venue.name,
+        timestamp: timeStr,
+        read: false,
+      };
+
+      const activityEntry: DeploymentActivityEntry = {
+        id: `act-re-${Date.now()}`,
+        timestamp: timeStr,
+        actor: actorName,
+        action: 'Penugasan Ulang Staf',
+        detail: replacedAsg
+          ? `Mengganti ${replacedAsg.staffName} dengan ${newStaff.name} pada "${dep.title}" di ${dep.locationName}.`
+          : `Menambahkan ${newStaff.name} pada "${dep.title}" di ${dep.locationName}.`,
+        deploymentId: dep.id,
+        locationName: dep.locationName,
+      };
+
+      setDbState((prev) => {
+        const currentOp = prev.venueStates[vid];
+        return {
+          ...prev,
+          venueStates: {
+            ...prev.venueStates,
+            [vid]: {
+              ...currentOp,
+              staffNotified: true,
+              latestStaffAlert: {
+                title: `Penugasan Ulang: ${dep.title}`,
+                body: `${newStaff.name} ditugaskan ke ${dep.locationName} (#${dep.mapPointNumber}). ${dep.instructions}`,
+                time: timeStr,
+              },
+              staffPool: currentOp.staffPool.map((s) => {
+                if (replacedAsg && s.id === replacedAsg.staffId && replacedAsg.status !== 'Completed') {
+                  return {
+                    ...s,
+                    status: 'Available',
+                    activeAssignmentId: undefined,
+                    activeLocationName: undefined,
+                  };
+                }
+                if (s.id === newStaff.id) {
+                  return {
+                    ...s,
+                    status: 'Deployed',
+                    activeAssignmentId: newAssignment.id,
+                    activeLocationName: dep.locationName,
+                    workloadCount: s.workloadCount + 1,
+                  };
+                }
+                return s;
+              }),
+              deployments: currentOp.deployments.map((d) =>
+                d.id === deploymentId ? { ...d, assignments: nextAssignments, status: nextDepStatus } : d,
+              ),
+              staffNotifications: [newNotif, ...currentOp.staffNotifications],
+              deploymentActivity: [activityEntry, ...currentOp.deploymentActivity],
+            },
+          },
+        };
+      });
+
+      return { ok: true, message: `${newStaff.name} berhasil ditugaskan ke ${dep.locationName}.` };
+    },
+    [dbState.activeVenueId, dbState.currentUser?.name, dbState.venueStates, dbState.venues],
+  );
+
+  const markNotificationRead = useCallback((notificationId: string) => {
+    setDbState((prev) => {
+      const vid = prev.activeVenueId;
+      const op = prev.venueStates[vid];
+      return {
+        ...prev,
+        venueStates: {
+          ...prev.venueStates,
+          [vid]: {
+            ...op,
+            staffNotifications: op.staffNotifications.map((n) =>
+              n.id === notificationId ? { ...n, read: true } : n,
+            ),
+          },
+        },
+      };
+    });
+  }, []);
+
   return (
     <SantaiSieContext.Provider
       value={{
@@ -1033,6 +2155,23 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
         registerAccount,
         selectRoleAndEnter,
         logoutToAuth,
+        staffPool: activeOp.staffPool,
+        deploymentZones: activeOp.deploymentZones,
+        deployments: activeOp.deployments,
+        staffNotifications: activeOp.staffNotifications,
+        deploymentActivity: activeOp.deploymentActivity,
+        assignStaffToZoneDraft,
+        moveStaffBetweenZoneDrafts,
+        removeStaffFromZoneDraft,
+        saveDeploymentDraft,
+        cancelZoneDraft,
+        createDeploymentZone,
+        confirmDeployStaff,
+        respondToAssignment,
+        updateAssignmentProgress,
+        cancelDeployment,
+        reassignDeploymentStaff,
+        markNotificationRead,
       }}
     >
       {children}

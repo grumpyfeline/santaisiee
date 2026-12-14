@@ -3,7 +3,18 @@ import { useSantaiSie } from '../context/SantaiSieContext';
 import { DashboardShell } from './DashboardShell';
 
 export function CapacityMonitoringPage() {
-  const { activeVenue, safeThreshold, entryRestricted, toggleEntryRestriction, adjustZoneCheckIn } = useSantaiSie();
+  const {
+    activeVenue,
+    safeThreshold,
+    entryRestricted,
+    toggleEntryRestriction,
+    adjustZoneCheckIn,
+    gateLanes,
+    waitMinutesText,
+    exitBOpen,
+    queueRedirected,
+    navigate,
+  } = useSantaiSie();
 
   const chartKeys = Object.keys(activeVenue.charts);
   const [selectedChartKey, setSelectedChartKey] = useState<string>(chartKeys[0] ?? 'all');
@@ -12,8 +23,6 @@ export function CapacityMonitoringPage() {
     setSelectedChartKey(Object.keys(activeVenue.charts)[0] ?? 'all');
   }, [activeVenue.id]);
 
-  const activeDataset = activeVenue.charts[selectedChartKey] ?? activeVenue.charts[chartKeys[0]];
-
   // Ticket allocation: sold vs. unsold counts
   const ticketAllocation = Math.max(activeVenue.ticketsSold, activeVenue.ticketAllocation);
   const ticketsSold = activeVenue.ticketsSold;
@@ -21,7 +30,7 @@ export function CapacityMonitoringPage() {
   const soldPct = Math.round((ticketsSold / Math.max(1, ticketAllocation)) * 100);
   const unsoldPct = Math.max(0, 100 - soldPct);
 
-  // Zone capacities & checked-in vs. queued estimates
+  // Zone capacities & checked-in vs. queued estimates (synced with Queue & Crowd controls)
   const totalCurrent = activeVenue.zones.reduce((sum, z) => sum + z.current, 0);
   const totalMax = activeVenue.zones.reduce((sum, z) => sum + z.max, 0);
   const totalQueued = activeVenue.zones.reduce((sum, z) => sum + (z.queued ?? 0), 0);
@@ -34,14 +43,35 @@ export function CapacityMonitoringPage() {
   const checkedInSharePct = Math.round((totalCurrent / attendeePool) * 100);
   const checkedInOfSoldPct = Math.round((totalCurrent / Math.max(1, ticketsSold)) * 100);
 
-  // Automated zone alert computation
-  const zonesWithMetrics = activeVenue.zones.map((zone) => {
-    const pct = Math.round((zone.current / Math.max(1, zone.max)) * 100);
-    const remaining = Math.max(0, zone.max - zone.current);
-    const isCritical = pct >= 95;
-    const isApproaching = pct >= safeThreshold;
-    return { ...zone, pct, remaining, isCritical, isApproaching };
-  });
+  // Sync the latest bar in the hourly chart with live zone occupancy
+  const baseDataset = activeVenue.charts[selectedChartKey] ?? activeVenue.charts[chartKeys[0]];
+  const liveValueForDataset =
+    selectedChartKey === 'all'
+      ? totalCurrent
+      : selectedChartKey === 'amphi' || selectedChartKey === 'garuda'
+        ? (activeVenue.zones[0]?.current ?? baseDataset.points[baseDataset.points.length - 1]?.val ?? 0)
+        : selectedChartKey === 'taman'
+          ? (activeVenue.zones[2]?.current ?? baseDataset.points[baseDataset.points.length - 1]?.val ?? 0)
+          : selectedChartKey === 'kriya'
+            ? (activeVenue.zones[1]?.current ?? baseDataset.points[baseDataset.points.length - 1]?.val ?? 0)
+            : (baseDataset.points[baseDataset.points.length - 1]?.val ?? 0);
+
+  const livePoints = baseDataset.points.map((pt, idx) =>
+    idx === baseDataset.points.length - 1 ? { hour: 'Live', val: liveValueForDataset } : pt,
+  );
+  const highestPoint = livePoints.reduce((maxPt, pt) => (pt.val > maxPt.val ? pt : maxPt), livePoints[0]);
+  const liveChartMax = selectedChartKey === 'all' ? totalMax : baseDataset.max;
+
+  // Automated zone alert computation (Critical zones prioritized at top)
+  const zonesWithMetrics = activeVenue.zones
+    .map((zone) => {
+      const pct = Math.round((zone.current / Math.max(1, zone.max)) * 100);
+      const remaining = Math.max(0, zone.max - zone.current);
+      const isCritical = pct >= 95;
+      const isApproaching = pct >= safeThreshold;
+      return { ...zone, pct, remaining, isCritical, isApproaching };
+    })
+    .sort((a, b) => Number(b.isCritical) - Number(a.isCritical) || b.pct - a.pct);
 
   const approachingZones = [...zonesWithMetrics]
     .filter((z) => z.isApproaching)
@@ -60,14 +90,14 @@ export function CapacityMonitoringPage() {
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant text-left text-pretty max-w-2xl">
             Pantau metrik kapasitas per zona venue, perbandingan tiket terjual vs. belum terjual, serta estimasi
-            pengunjung check-in vs. mengantre dengan peringatan otomatis.
+            pengunjung check-in vs. mengantre yang tersinkronisasi langsung dengan data Queue &amp; Crowd.
           </p>
         </div>
 
         <button
           type="button"
           onClick={toggleEntryRestriction}
-          className="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-120 self-start md:self-auto shrink-0 whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded-lg bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-120 self-start md:self-auto shrink-0 whitespace-nowrap"
         >
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
             campaign
@@ -76,10 +106,10 @@ export function CapacityMonitoringPage() {
         </button>
       </section>
 
-      {/* Automated Capacity Alerts Banner */}
+      {/* Automated Capacity Alerts Banner (Synced with Queue & Crowd) */}
       <section
         className={`border border-light-outline-variant rounded-xl p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md text-left ${
-          approachingZones.length > 0
+          approachingZones.length > 0 || !exitBOpen
             ? 'bg-primary-soft text-light-on-surface'
             : 'bg-light-secondary-container text-light-on-secondary-container'
         }`}
@@ -90,14 +120,14 @@ export function CapacityMonitoringPage() {
           <div className="flex items-start gap-gutter-md">
             <span
               className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-                approachingZones.length > 0
+                approachingZones.length > 0 || !exitBOpen
                   ? 'bg-light-primary text-light-on-primary'
                   : 'bg-light-surface-container-lowest text-light-secondary'
               }`}
               aria-hidden="true"
             >
               <span className="material-symbols-outlined text-title-lg">
-                {approachingZones.length > 0 ? 'warning' : 'verified'}
+                {approachingZones.length > 0 || !exitBOpen ? 'warning' : 'verified'}
               </span>
             </span>
             <div className="flex flex-col gap-gutter-xs text-left">
@@ -109,26 +139,38 @@ export function CapacityMonitoringPage() {
               <p className="font-body text-body-sm text-left">
                 {approachingZones.length > 0
                   ? entryRestricted
-                    ? `Gerbang A dibatasi sementara. Pengunjung baru diarahkan otomatis ke ${lowestZone.name} (${lowestZone.pct}% terisi, sisa ${lowestZone.remaining.toLocaleString('id-ID')} tempat).`
+                    ? `Gerbang A dibatasi sementara. Pengunjung baru diarahkan ke ${lowestZone.name} (${lowestZone.pct}% terisi, sisa ${lowestZone.remaining.toLocaleString('id-ID')} tempat).`
                     : `Disarankan memperlambat pemindaian masuk pada zona padat dan mengarahkan arus pengunjung ke ${lowestZone.name} (${lowestZone.pct}% terisi).`
-                  : 'Tidak ada zona yang melewati ambang batas aman. Alur check-in berjalan seimbang di seluruh area venue.'}
+                  : 'Tidak ada zona yang melewati ambang batas aman. Alur check-in berjalan seimbang di seluruh area venue.'}{' '}
+                Status gerbang: {gateLanes} jalur aktif ({waitMinutesText}), Pintu Keluar B{' '}
+                {exitBOpen ? 'terbuka' : 'tertutup'}
+                {queueRedirected ? ', pengalihan jalur utara aktif.' : '.'}
               </p>
             </div>
           </div>
 
-          <span
-            className={`px-3 py-1 rounded-full font-label text-label-sm shrink-0 self-start sm:self-center whitespace-nowrap ${
-              approachingZones.length === 0 || entryRestricted
-                ? 'bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant'
-                : 'bg-light-primary text-light-on-primary'
-            }`}
-          >
-            {approachingZones.length === 0
-              ? 'Status Aman'
-              : entryRestricted
-                ? 'Pembatasan Aktif'
-                : 'Butuh Tindakan'}
-          </span>
+          <div className="flex flex-wrap items-center gap-gutter-xs shrink-0 self-start sm:self-center">
+            <button
+              type="button"
+              onClick={() => navigate('crowd-queue')}
+              className="px-3 py-1 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container whitespace-nowrap"
+            >
+              Atur di Queue &amp; Crowd →
+            </button>
+            <span
+              className={`px-2.5 py-1 rounded-md font-label text-label-sm whitespace-nowrap ${
+                approachingZones.length === 0 || entryRestricted
+                  ? 'bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant'
+                  : 'bg-light-primary text-light-on-primary'
+              }`}
+            >
+              {approachingZones.length === 0
+                ? 'Status Aman'
+                : entryRestricted
+                  ? 'Pembatasan Aktif'
+                  : 'Butuh Tindakan'}
+            </span>
+          </div>
         </div>
 
         {approachingZones.length > 0 && (
@@ -141,10 +183,10 @@ export function CapacityMonitoringPage() {
                 <div className="flex flex-col text-left min-w-0">
                   <span className="font-label text-label-sm text-light-on-surface truncate">{az.name}</span>
                   <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">
-                    {az.current.toLocaleString('id-ID')} / {az.max.toLocaleString('id-ID')} · Sisa {az.remaining}
+                    {az.current.toLocaleString('id-ID')} / {az.max.toLocaleString('id-ID')} · Antre ~{az.queued}
                   </span>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums shrink-0">
+                <span className="px-2 py-0.5 rounded-md bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums shrink-0">
                   {az.isCritical ? `Kritis ${az.pct}%` : `${az.pct}%`}
                 </span>
               </div>
@@ -197,7 +239,7 @@ export function CapacityMonitoringPage() {
           </div>
         </article>
 
-        {/* Card 2: Checked-In vs Queued Attendee Estimates */}
+        {/* Card 2: Checked-In vs Queued Attendee Estimates (Synced with Queue & Crowd) */}
         <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-sm text-left h-full">
           <span className="font-label text-label-sm text-light-on-surface-variant">
             CHECK-IN VS ESTIMASI ANTREAN
@@ -216,7 +258,9 @@ export function CapacityMonitoringPage() {
               <span className="font-mono text-headline-md text-light-primary tabular-nums">
                 ~{totalQueued.toLocaleString('id-ID')}
               </span>
-              <span className="font-body text-body-sm text-light-on-surface-variant">Estimasi Antre</span>
+              <span className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                Antre ({waitMinutesText})
+              </span>
             </div>
           </div>
 
@@ -232,7 +276,7 @@ export function CapacityMonitoringPage() {
               <div className="h-full bg-light-secondary rounded-full" style={{ width: `${checkedInSharePct}%` }} />
             </div>
             <span className="font-body text-body-sm text-light-secondary tabular-nums">
-              +{activeVenue.recentIncrement} check-in dalam 15 menit terakhir
+              +{activeVenue.recentIncrement} masuk • {gateLanes} jalur scan aktif
             </span>
           </div>
         </article>
@@ -254,8 +298,8 @@ export function CapacityMonitoringPage() {
             {remainingSafe.toLocaleString('id-ID')}
           </p>
           <span className="font-body text-body-sm text-light-on-secondary-container tabular-nums">
-            {headroomBeforeThreshold.toLocaleString('id-ID')} ruang sebelum batas aman · {activeVenue.openZonesCount}{' '}
-            zona terbuka
+            {headroomBeforeThreshold.toLocaleString('id-ID')} ruang sebelum batas aman · Pintu B{' '}
+            {exitBOpen ? 'Terbuka' : 'Tertutup'}
           </span>
         </article>
       </section>
@@ -267,7 +311,8 @@ export function CapacityMonitoringPage() {
           <div className="flex flex-col gap-1">
             <h2 className="font-title text-title-lg text-light-on-surface">Metrik Kapasitas per Zona Venue</h2>
             <p className="font-body text-body-sm text-light-on-surface-variant text-left">
-              Perbandingan pengunjung check-in, kapasitas maksimal, dan estimasi antrean tiap area venue
+              Perbandingan pengunjung check-in, kapasitas maksimal, dan estimasi antrean tiap area venue (tersinkron
+              dengan peta &amp; gerbang)
             </p>
           </div>
 
@@ -282,7 +327,7 @@ export function CapacityMonitoringPage() {
                 <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                   <span className="font-title text-title-md text-light-on-surface">{zone.name}</span>
                   <span
-                    className={`px-2.5 py-0.5 rounded-full font-mono text-label-sm tabular-nums ${
+                    className={`px-2.5 py-0.5 rounded-md font-mono text-label-sm tabular-nums ${
                       zone.isApproaching
                         ? 'bg-light-primary text-light-on-primary'
                         : 'bg-light-secondary-container text-light-on-secondary-container'
@@ -326,7 +371,7 @@ export function CapacityMonitoringPage() {
                       type="button"
                       onClick={() => adjustZoneCheckIn(zone.id, -50)}
                       aria-label={`Kurangi 50 check-in di ${zone.name}`}
-                      className="px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-label-sm hover:bg-light-surface-container transition-colors"
+                      className="px-2.5 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-label-sm hover:bg-light-surface-container transition-colors"
                     >
                       -50
                     </button>
@@ -334,7 +379,7 @@ export function CapacityMonitoringPage() {
                       type="button"
                       onClick={() => adjustZoneCheckIn(zone.id, 50)}
                       aria-label={`Tambah 50 check-in di ${zone.name}`}
-                      className="px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-label-sm hover:bg-light-surface-container transition-colors"
+                      className="px-2.5 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-label-sm hover:bg-light-surface-container transition-colors"
                     >
                       +50
                     </button>
@@ -345,20 +390,20 @@ export function CapacityMonitoringPage() {
           </div>
         </article>
 
-        {/* Visitor Count Diagram (Bar Chart per Hour) */}
+        {/* Visitor Count Diagram (Bar Chart per Hour + Live Sync Bar) */}
         <article className="lg:col-span-6 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-lg text-left">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
             <div>
               <h2 className="font-title text-title-lg text-light-on-surface">Pengunjung per Jam</h2>
               <p className="font-body text-body-sm text-light-on-surface-variant text-left">
-                Perbandingan estimasi pengunjung hadir terhadap batas kapasitas zona
+                Kolom Live diperbarui otomatis dari pemindaian &amp; perubahan antrean Queue &amp; Crowd
               </p>
             </div>
             <select
               aria-label="Filter zona diagram"
               value={selectedChartKey}
               onChange={(e) => setSelectedChartKey(e.target.value)}
-              className="rounded-full border border-light-outline-variant bg-light-surface-container-low px-4 py-1.5 font-label text-label-sm text-light-on-surface focus:border-light-primary focus-visible:ring-2 focus-visible:ring-light-primary focus:outline-none"
+              className="rounded-lg border border-light-outline-variant bg-light-surface-container-low px-3 py-1.5 font-label text-label-sm text-light-on-surface focus:border-light-primary focus-visible:ring-2 focus-visible:ring-light-primary focus:outline-none"
             >
               {Object.values(activeVenue.charts).map((ds) => (
                 <option key={ds.id} value={ds.id}>
@@ -371,8 +416,8 @@ export function CapacityMonitoringPage() {
           {/* Responsive Bar Chart */}
           <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex-1 flex flex-col justify-between">
             <div className="grid grid-cols-6 gap-gutter-sm sm:gap-gutter-md items-end h-64 pt-gutter-lg">
-              {activeDataset.points.map((pt) => {
-                const pct = Math.round((pt.val / Math.max(1, activeDataset.max)) * 100);
+              {livePoints.map((pt) => {
+                const pct = Math.round((pt.val / Math.max(1, liveChartMax)) * 100);
                 const isHigh = pct >= safeThreshold;
                 return (
                   <div key={pt.hour} className="flex flex-col items-center justify-end gap-gutter-xs h-full">
@@ -409,7 +454,7 @@ export function CapacityMonitoringPage() {
                 </span>
               </div>
               <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">
-                {activeDataset.peak}
+                Puncak: {highestPoint.hour} ({highestPoint.val.toLocaleString('id-ID')})
               </span>
             </div>
           </div>

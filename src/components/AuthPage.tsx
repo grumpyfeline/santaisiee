@@ -65,7 +65,7 @@ export function AuthPage() {
             </span>
             <span className="font-headline text-title-lg text-light-on-surface">Santai Sie!</span>
           </button>
-          <span className="px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm whitespace-nowrap shrink-0">
+          <span className="font-label text-label-sm text-light-on-surface-variant whitespace-nowrap shrink-0">
             Portal Event Organiser &amp; Panitia
           </span>
         </div>
@@ -89,14 +89,14 @@ export function AuthPage() {
             <div
               role="tablist"
               aria-label="Pilih mode akun"
-              className="grid grid-cols-2 gap-gutter-xs p-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant"
+              className="grid grid-cols-2 gap-gutter-xs p-gutter-xs rounded-lg bg-light-surface-container-low border border-light-outline-variant"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'login'}
                 onClick={() => handleActivateTab('login')}
-                className={`py-2 px-4 rounded-full font-label text-label-lg transition-colors duration-120 whitespace-nowrap ${
+                className={`py-2 px-4 rounded-md font-label text-label-lg transition-colors duration-120 whitespace-nowrap ${
                   mode === 'login'
                     ? 'bg-light-surface-container-lowest text-light-primary border border-light-outline-variant shadow-xs'
                     : 'text-light-on-surface-variant hover:text-light-on-surface'
@@ -109,7 +109,7 @@ export function AuthPage() {
                 role="tab"
                 aria-selected={mode === 'signup'}
                 onClick={() => handleActivateTab('signup')}
-                className={`py-2 px-4 rounded-full font-label text-label-lg transition-colors duration-120 whitespace-nowrap ${
+                className={`py-2 px-4 rounded-md font-label text-label-lg transition-colors duration-120 whitespace-nowrap ${
                   mode === 'signup'
                     ? 'bg-light-surface-container-lowest text-light-primary border border-light-outline-variant shadow-xs'
                     : 'text-light-on-surface-variant hover:text-light-on-surface'
@@ -193,7 +193,7 @@ export function AuthPage() {
 
               <button
                 type="submit"
-                className="w-full inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-120 mt-gutter-xs"
+                className="w-full inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-lg bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-120 mt-gutter-xs"
               >
                 <span>Verifikasi &amp; Masuk</span>
               </button>
@@ -305,7 +305,7 @@ export function AuthPage() {
 
               <button
                 type="submit"
-                className="w-full inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-120 mt-gutter-xs"
+                className="w-full inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-lg bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-120 mt-gutter-xs"
               >
                 <span>Daftarkan Akun</span>
               </button>

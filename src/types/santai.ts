@@ -56,6 +56,7 @@ export interface StaffTask {
   title: string;
   subtitle: string;
   done: boolean;
+  linkedDeploymentId?: string;
 }
 
 export interface FieldReport {
@@ -65,6 +66,7 @@ export interface FieldReport {
   issue: string;
   notes: string;
   isNew?: boolean;
+  linkedDeploymentId?: string;
 }
 
 export interface DemoRequestPayload {
@@ -72,4 +74,130 @@ export interface DemoRequestPayload {
   venue: string;
   email: string;
   kapasitas: string;
+}
+
+/* Integrated Staff Deployment Types */
+
+export type StaffSpecialization =
+  | 'Ticketing Staff'
+  | 'Gate Staff'
+  | 'Crowd Control'
+  | 'Field Staff'
+  | 'General Assistance';
+
+export type StaffAvailabilityStatus =
+  | 'Available'
+  | 'Reserved'
+  | 'Deployed'
+  | 'On Site'
+  | 'Busy'
+  | 'Off Duty';
+
+export type DeploymentPriority = 'Low' | 'Medium' | 'High' | 'Critical';
+
+export type AssignmentStatus =
+  | 'Awaiting Response'
+  | 'Accepted'
+  | 'On Site'
+  | 'In Progress'
+  | 'Completed'
+  | 'Declined';
+
+export type DeploymentStatus =
+  | 'Draft'
+  | 'Awaiting Response'
+  | 'Accepted'
+  | 'On Site'
+  | 'In Progress'
+  | 'Completed'
+  | 'Declined'
+  | 'Cancelled';
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  initials: string;
+  specialization: StaffSpecialization;
+  status: StaffAvailabilityStatus;
+  activeAssignmentId?: string;
+  activeLocationName?: string;
+  workloadCount: number;
+}
+
+export interface DeploymentZone {
+  id: string;
+  locationName: string;
+  mapPinId: string;
+  mapPointNumber: string;
+  issue: string;
+  requiredSpecialization: StaffSpecialization;
+  targetCount: number;
+  priority: DeploymentPriority;
+  draftStaffIds: string[];
+  draftTitle: string;
+  draftInstructions: string;
+  draftNotes: string;
+  linkedReportId?: string;
+}
+
+export interface StaffAssignment {
+  id: string;
+  deploymentId: string;
+  staffId: string;
+  staffName: string;
+  staffInitials: string;
+  specialization: StaffSpecialization;
+  status: AssignmentStatus;
+  declineReason?: string;
+  completionNotes?: string;
+  updatedAt: string;
+  acceptedAt?: string;
+  onSiteAt?: string;
+  completedAt?: string;
+}
+
+export interface DeploymentRecord {
+  id: string;
+  venueId: VenueId;
+  zoneId: string;
+  mapPinId: string;
+  mapPointNumber: string;
+  title: string;
+  locationName: string;
+  instructions: string;
+  notes?: string;
+  priority: DeploymentPriority;
+  requiredSpecialization: StaffSpecialization;
+  targetCount: number;
+  assignedBy: string;
+  createdAt: string;
+  status: DeploymentStatus;
+  assignments: StaffAssignment[];
+  linkedReportId?: string;
+}
+
+export interface StaffNotificationItem {
+  id: string;
+  deploymentId?: string;
+  assignmentId?: string;
+  staffId?: string;
+  staffName?: string;
+  title: string;
+  destination: string;
+  instructions: string;
+  priority: DeploymentPriority;
+  assignedBy: string;
+  venueName: string;
+  timestamp: string;
+  read: boolean;
+}
+
+export interface DeploymentActivityEntry {
+  id: string;
+  timestamp: string;
+  actor: string;
+  action: string;
+  detail: string;
+  deploymentId?: string;
+  locationName?: string;
 }
