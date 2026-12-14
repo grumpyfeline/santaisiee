@@ -1,0 +1,8 @@
+{
+  "name": "Santai Sie!",
+  "description": "Platform manajemen kapasitas, antrean, dan operasional staf venue event B2B SaaS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

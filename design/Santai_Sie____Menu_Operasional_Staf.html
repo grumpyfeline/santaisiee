@@ -1,0 +1,432 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Santai Sie! — Menu Operasional Panitia / Staff</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="9eec289834488740===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-soft': '#E6DEFF',
+        'secondary-soft': '#D0FFA5',
+        'light-primary': '#5D4AB9',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#7664D3',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#3F6919',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#BEF291',
+        'light-on-secondary-container': '#285000',
+        'light-tertiary': '#7C5400',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#9C6B00',
+        'light-on-tertiary-container': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FDF8FF',
+        'light-on-background': '#1C1B22',
+        'light-surface': '#FDF8FF',
+        'light-surface-dim': '#DDD8E2',
+        'light-surface-bright': '#FDF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7F2FC',
+        'light-surface-container': '#F1ECF6',
+        'light-surface-container-high': '#EBE6F0',
+        'light-surface-container-highest': '#E5E1EB',
+        'light-on-surface': '#1C1B22',
+        'light-surface-variant': '#E5E0F1',
+        'light-on-surface-variant': '#484552',
+        'light-outline': '#797584',
+        'light-outline-variant': '#C9C4D5',
+        'light-inverse-surface': '#312F37',
+        'light-inverse-on-surface': '#F4EFF9',
+        'light-inverse-primary': '#C9BEFF',
+        'dark-primary': '#C9BEFF',
+        'dark-on-primary': '#30148B',
+        'dark-primary-container': '#9280F2',
+        'dark-on-primary-container': '#090032',
+        'dark-secondary': '#A3D577',
+        'dark-on-secondary': '#1A3700',
+        'dark-secondary-container': '#2A5301',
+        'dark-on-secondary-container': '#D0FFA5',
+        'dark-tertiary': '#F9BC53',
+        'dark-on-tertiary': '#432C00',
+        'dark-tertiary-container': '#BD8721',
+        'dark-on-tertiary-container': '#100800',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#141219',
+        'dark-on-background': '#E5E1EB',
+        'dark-surface': '#141219',
+        'dark-surface-dim': '#141219',
+        'dark-surface-bright': '#3A3840',
+        'dark-surface-container-lowest': '#0E0D14',
+        'dark-surface-container-low': '#1C1B22',
+        'dark-surface-container': '#201F26',
+        'dark-surface-container-high': '#2B2930',
+        'dark-surface-container-highest': '#36343B',
+        'dark-on-surface': '#E5E1EB',
+        'dark-surface-variant': '#484552',
+        'dark-on-surface-variant': '#C9C4D5',
+        'dark-outline': '#938E9E',
+        'dark-outline-variant': '#484552',
+        'dark-inverse-surface': '#E5E1EB',
+        'dark-inverse-on-surface': '#312F37',
+        'dark-inverse-primary': '#5F4CBB',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '58px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-light-surface text-light-on-surface font-body antialiased flex flex-col lg:flex-row">
+
+  <!-- Mobile Header (lg:hidden) -->
+  <header class="lg:hidden sticky top-0 z-40 bg-light-surface border-b border-light-outline-variant px-gutter-md h-16 flex items-center justify-between gap-gutter-md">
+    <a href="../santai-sie-website/SantaiSieWebsite.html" class="flex items-center gap-gutter-sm">
+      <span class="w-8 h-8 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-title-md" aria-hidden="true">S</span>
+      <span class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Santai Sie!</span>
+    </a>
+    <button type="button" id="btn-mobile-sidebar" aria-label="Buka menu navigasi" aria-expanded="false" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface">
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+    </button>
+  </header>
+
+  <!-- Unified Persistent Sidebar -->
+  <aside id="app-sidebar" aria-label="Sidebar Navigasi Santai Sie!" class="hidden lg:flex lg:w-72 flex-col justify-between gap-gutter-lg bg-light-surface-container-low border-b lg:border-b-0 lg:border-r border-light-outline-variant p-gutter-lg shrink-0 lg:min-h-screen">
+    <div class="flex flex-col gap-gutter-lg">
+      <!-- Brand -->
+      <a href="../santai-sie-website/SantaiSieWebsite.html" class="hidden lg:flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-md">
+        <span class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-title-lg" aria-hidden="true">S</span>
+        <div class="flex flex-col text-left">
+          <span class="font-headline text-title-lg text-light-on-surface leading-tight" data-design-text-token="title-lg">Santai Sie!</span>
+          <span class="font-body text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Event Venue SaaS</span>
+        </div>
+      </a>
+
+      <!-- Venue Switcher Card -->
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-xs text-left">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">VENUE AKTIF</span>
+          <span class="inline-flex items-center gap-gutter-xs px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true"></span>
+            <span>Live</span>
+          </span>
+        </div>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="sr-only">Pilih Venue Aktif</span>
+          <select aria-label="Pilih Venue Aktif" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-low px-2.5 py-1.5 font-title text-title-md text-light-on-surface focus:border-light-primary focus-visible:ring-2 focus-visible:ring-light-primary focus:outline-none">
+            <option value="nuanu">Festival Healix • Nuanu</option>
+            <option value="bali-arts">Bali Creative Week</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- Primary Features Navigation -->
+      <nav aria-label="Menu Utama" class="flex flex-col gap-gutter-md text-left">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="px-3 font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">FITUR UTAMA</span>
+          <a href="../capacity-monitoring/CapacityMonitoring.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-lg text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">analytics</span>
+            <span>Capacity Monitoring</span>
+          </a>
+          <a href="../crowd-queue/CrowdQueueMonitoring.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-lg text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">sensors</span>
+            <span>Queue &amp; Crowd</span>
+          </a>
+          <a href="../staff-operations/StaffOperations.html" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-lg bg-primary-soft text-light-primary font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">badge</span>
+            <span>Operasional Staf</span>
+          </a>
+        </div>
+
+        <!-- Venue & Settings -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="px-3 font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">VENUE &amp; PENGATURAN</span>
+          <a href="../capacity-monitoring/CapacityMonitoring.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-lg text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">stadium</span>
+            <span>Data Venue &amp; Zona</span>
+          </a>
+          <a href="../crowd-queue/CrowdQueueMonitoring.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded-lg text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">tune</span>
+            <span>Pengaturan Sistem</span>
+          </a>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Account Footer -->
+    <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-sm text-left">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="w-9 h-9 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center font-label text-label-lg shrink-0" aria-hidden="true">ST</span>
+        <div class="flex flex-col min-w-0">
+          <span class="font-title text-title-md text-light-on-surface truncate">Sinta Dewi</span>
+          <span class="font-body text-label-sm text-light-on-surface-variant truncate">Panitia / Staff (On-ground)</span>
+        </div>
+      </div>
+      <a href="../auth/Auth.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container font-label text-label-sm transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">swap_horiz</span>
+        <span>Akun &amp; Ganti Peran</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="flex-1 min-w-0 max-w-6xl w-full mx-auto px-gutter-md sm:px-page-margin py-gutter-xl flex flex-col gap-gutter-xl">
+
+    <!-- Page Title -->
+    <section class="flex flex-col gap-gutter-xs text-left">
+      <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">
+        Menu Operasional Lapangan
+      </h1>
+      <p class="font-body text-body-md text-light-on-surface-variant text-left text-pretty" data-design-text-token="body-md">
+        Lihat tugas aktif, informasi kapasitas venue terbaru, notifikasi real-time dari Event Organizer, serta laporkan kondisi lapangan jika ditemukan kendala.
+      </p>
+    </section>
+
+    <!-- Notifikasi Real-time dari Admin EO -->
+    <section class="bg-primary-soft border border-light-outline-variant rounded-xl p-gutter-md sm:p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md text-left" role="alert">
+      <div class="flex items-start gap-gutter-md">
+        <span class="w-10 h-10 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shrink-0" aria-hidden="true">
+          <span class="material-symbols-outlined text-title-lg">notifications_active</span>
+        </span>
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">
+            Notifikasi Real-time: Pengalihan Arus Gerbang Timur
+          </h2>
+          <p class="font-body text-body-sm text-light-on-surface text-left" data-design-text-token="body-sm">
+            Kepadatan di Gerbang Timur mencapai 88%. Petugas gerbang diminta mengarahkan pengunjung baru ke Jalur Taman Utara (38% kapasitas) dan memeriksa Pintu Keluar B.
+          </p>
+        </div>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm shrink-0 self-start sm:self-center tabular-nums">
+        18:14 WIB
+      </span>
+    </section>
+
+    <!-- Main 2-Column Grid: Tugas & Info Venue | Form Laporkan Kondisi Lapangan -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+      <!-- Left: Lihat Tugas & Informasi Venue Real-time -->
+      <div class="lg:col-span-6 flex flex-col gap-gutter-lg">
+        <!-- Daftar Tugas Staf -->
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md text-left">
+          <div>
+            <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Tugas Panitia Aktif</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Tandai tugas yang sudah diselesaikan di lapangan</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="p-gutter-md rounded-lg bg-light-surface-container-low border border-light-outline-variant flex items-center justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface">Buka Jalur Antrean Cadangan Gerbang Timur</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant">Prioritas Tinggi • Ditugaskan oleh Raka P.</span>
+              </div>
+              <button type="button" class="task-toggle px-3.5 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container shrink-0">
+                Tandai Selesai
+              </button>
+            </div>
+
+            <div class="p-gutter-md rounded-lg bg-light-surface-container-low border border-light-outline-variant flex items-center justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface">Periksa Akses Pintu Keluar B</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant">Pastikan jalur evakuasi bebas hambatan</span>
+              </div>
+              <button type="button" class="task-toggle px-3.5 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container shrink-0">
+                Tandai Selesai
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Informasi Terbaru: Kapasitas, Queue, dan Kondisi Venue -->
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md text-left">
+          <div>
+            <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Informasi Venue Terbaru</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Ringkasan kapasitas, queue, dan kondisi area secara real-time</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <div class="p-gutter-md rounded-lg bg-light-surface-container-low border border-light-outline-variant">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Kapasitas Venue</span>
+              <p class="font-mono text-title-lg text-light-on-surface tabular-nums">3.420 / 4.500</p>
+            </div>
+            <div class="p-gutter-md rounded-lg bg-light-surface-container-low border border-light-outline-variant">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Antrean Gerbang Timur</span>
+              <p class="font-mono text-title-lg text-light-on-surface tabular-nums">14 menit</p>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Right: Laporkan Kondisi Lapangan (Jika ada kendala) -->
+      <article class="lg:col-span-6 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md text-left">
+        <div>
+          <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Laporkan Kondisi Lapangan</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            Kirim laporan kendala langsung agar sistem memperbarui data secara real-time untuk Event Organizer.
+          </p>
+        </div>
+
+        <form id="field-report-form" class="flex flex-col gap-gutter-md text-left" novalidate>
+          <label class="flex flex-col gap-gutter-xs text-left">
+            <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Lokasi / Titik Venue</span>
+            <select id="report-location" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-3 font-body text-body-md text-light-on-surface focus:border-light-primary focus-visible:ring-2 focus-visible:ring-light-primary focus:outline-none">
+              <option value="Gerbang Timur">Gerbang Timur</option>
+              <option value="Amphitheater Utama">Amphitheater Utama</option>
+              <option value="Pintu Keluar B">Pintu Keluar B</option>
+              <option value="Koridor Tengah">Koridor Tengah</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs text-left">
+            <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Jenis Kendala Lapangan</span>
+            <select id="report-issue" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-3 font-body text-body-md text-light-on-surface focus:border-light-primary focus-visible:ring-2 focus-visible:ring-light-primary focus:outline-none">
+              <option value="Kepadatan Pengunjung Tinggi">Kepadatan Pengunjung Tinggi</option>
+              <option value="Pintu Keluar Tertutup / Terhambat">Pintu Keluar Tertutup / Terhambat</option>
+              <option value="Antrean Pemindaian Melambat">Antrean Pemindaian Melambat</option>
+              <option value="Butuh Penambahan Staf">Butuh Penambahan Staf</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs text-left">
+            <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Catatan Kondisi Singkat</span>
+            <textarea id="report-notes" rows="3" required aria-describedby="report-notes-hint" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-3 font-body text-body-md text-light-on-surface focus:border-light-primary focus-visible:ring-2 focus-visible:ring-light-primary focus:outline-none"></textarea>
+            <span id="report-notes-hint" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Jelaskan situasi singkat agar tim pusat cepat mengambil tindakan</span>
+          </label>
+
+          <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change self-start">
+            <span data-design-text-token="label-lg">Kirim Laporan Kondisi</span>
+          </button>
+
+          <div id="report-feed" class="pt-gutter-sm border-t border-light-outline-variant flex flex-col gap-gutter-xs" aria-live="polite">
+            <span class="font-label text-label-sm text-light-on-surface-variant">LAPORAN TERKIRIM REAL-TIME</span>
+            <p class="font-body text-body-sm text-light-on-surface">
+              18:10 WIB • Pintu Keluar B — Terkunci sementara karena perbaikan pagar pembatas.
+            </p>
+          </div>
+        </form>
+      </article>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      document.querySelectorAll('.task-toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var done = btn.getAttribute('data-done') === 'true';
+          if (!done) {
+            btn.setAttribute('data-done', 'true');
+            btn.textContent = 'Selesai';
+            btn.className = 'task-toggle px-3.5 py-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm shrink-0';
+          } else {
+            btn.setAttribute('data-done', 'false');
+            btn.textContent = 'Tandai Selesai';
+            btn.className = 'task-toggle px-3.5 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container shrink-0';
+          }
+        });
+      });
+
+      var form = document.getElementById('field-report-form');
+      var feed = document.getElementById('report-feed');
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var loc = document.getElementById('report-location').value;
+        var issue = document.getElementById('report-issue').value;
+        var notes = document.getElementById('report-notes').value.trim() || 'Dilaporkan oleh petugas lapangan.';
+        var item = document.createElement('p');
+        item.className = 'font-body text-body-sm text-light-on-secondary-container bg-light-secondary-container px-3 py-2 rounded-md';
+        item.textContent = 'Baru saja • ' + loc + ' (' + issue + ') — ' + notes;
+        feed.appendChild(item);
+        document.getElementById('report-notes').value = '';
+      });
+    })();
+  </script>
+  <script>
+    (function () {
+      var btn = document.getElementById('btn-mobile-sidebar');
+      var sidebar = document.getElementById('app-sidebar');
+      if (btn && sidebar) {
+        btn.addEventListener('click', function () {
+          var isHidden = sidebar.classList.contains('hidden');
+          sidebar.classList.toggle('hidden', !isHidden);
+          sidebar.classList.toggle('flex', isHidden);
+          btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

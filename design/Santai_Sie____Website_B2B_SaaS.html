@@ -1,0 +1,524 @@
+<!DOCTYPE html><html lang="id" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Santai Sie! — Event Venue Management Program</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="9eec289834488740===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-soft': '#E6DEFF',
+        'secondary-soft': '#D0FFA5',
+        'light-primary': '#5D4AB9',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#7664D3',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#3F6919',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#BEF291',
+        'light-on-secondary-container': '#285000',
+        'light-tertiary': '#7C5400',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#9C6B00',
+        'light-on-tertiary-container': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FDF8FF',
+        'light-on-background': '#1C1B22',
+        'light-surface': '#FDF8FF',
+        'light-surface-dim': '#DDD8E2',
+        'light-surface-bright': '#FDF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7F2FC',
+        'light-surface-container': '#F1ECF6',
+        'light-surface-container-high': '#EBE6F0',
+        'light-surface-container-highest': '#E5E1EB',
+        'light-on-surface': '#1C1B22',
+        'light-surface-variant': '#E5E0F1',
+        'light-on-surface-variant': '#484552',
+        'light-outline': '#797584',
+        'light-outline-variant': '#C9C4D5',
+        'light-inverse-surface': '#312F37',
+        'light-inverse-on-surface': '#F4EFF9',
+        'light-inverse-primary': '#C9BEFF',
+        'dark-primary': '#C9BEFF',
+        'dark-on-primary': '#30148B',
+        'dark-primary-container': '#9280F2',
+        'dark-on-primary-container': '#090032',
+        'dark-secondary': '#A3D577',
+        'dark-on-secondary': '#1A3700',
+        'dark-secondary-container': '#2A5301',
+        'dark-on-secondary-container': '#D0FFA5',
+        'dark-tertiary': '#F9BC53',
+        'dark-on-tertiary': '#432C00',
+        'dark-tertiary-container': '#BD8721',
+        'dark-on-tertiary-container': '#100800',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#141219',
+        'dark-on-background': '#E5E1EB',
+        'dark-surface': '#141219',
+        'dark-surface-dim': '#141219',
+        'dark-surface-bright': '#3A3840',
+        'dark-surface-container-lowest': '#0E0D14',
+        'dark-surface-container-low': '#1C1B22',
+        'dark-surface-container': '#201F26',
+        'dark-surface-container-high': '#2B2930',
+        'dark-surface-container-highest': '#36343B',
+        'dark-on-surface': '#E5E1EB',
+        'dark-surface-variant': '#484552',
+        'dark-on-surface-variant': '#C9C4D5',
+        'dark-outline': '#938E9E',
+        'dark-outline-variant': '#484552',
+        'dark-inverse-surface': '#E5E1EB',
+        'dark-inverse-on-surface': '#312F37',
+        'dark-inverse-primary': '#5F4CBB',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '58px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 bg-light-surface/95 border-b border-light-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin h-20 flex items-center justify-between gap-gutter-lg">
+      <a href="#" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-md">
+        <span class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-title-lg" aria-hidden="true">S</span>
+        <span class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Santai Sie!</span>
+      </a>
+
+      <nav aria-label="Navigasi Utama" class="hidden md:flex items-center gap-gutter-xl">
+        <a href="#fitur" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Fitur Utama</span>
+        </a>
+        <a href="#alur-kerja" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Alur Kerja</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-sm">
+        <a href="../auth/Auth.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Masuk Aplikasi</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+
+    <!-- Hero Section -->
+    <section class="py-12 lg:py-20 bg-light-surface">
+      <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <!-- Left Copy -->
+        <div class="lg:col-span-6 flex flex-col items-start gap-gutter-lg text-left">
+          <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+            <span class="w-2 h-2 rounded-full bg-light-secondary" aria-hidden="true"></span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">B2B SaaS • Manajemen Venue</span>
+          </span>
+
+          <h1 class="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">
+            Kendali kapasitas &amp; antrean venue tanpa kewalahan.
+          </h1>
+
+          <p class="font-body text-body-lg text-light-on-surface-variant max-w-prose text-left text-pretty" data-design-text-token="body-lg">
+            Santai Sie! membantu penyelenggara event dan pengelola kawasan seperti Nuanu memantau kapasitas tiap zona, mengurai kepadatan antrean, dan mengirim laporan cepat ke staf lapangan dalam satu platform terpadu.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+            <a href="#demo" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-7 py-3.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_today</span>
+              <span data-design-text-token="label-lg">Jadwalkan Demo Venue</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Visual Preview (Inspired by reference layered cards, softened to soft purple & soft lime green) -->
+        <div class="lg:col-span-6">
+          <div class="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-md">
+            <!-- Top Live Status Row -->
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-light-primary text-title-lg" aria-hidden="true">stadium</span>
+                <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Live • Area Healix</span>
+              </div>
+              <span class="inline-flex items-center px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">
+                Sistem Aktif
+              </span>
+            </div>
+
+            <!-- Capacity Card -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md text-left">
+              <header class="flex items-start justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Zona Utama</h2>
+                  <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Pemindaian gerbang &amp; estimasi pengunjung</p>
+                </div>
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-primary-soft text-light-primary font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">
+                  84%
+                </span>
+              </header>
+
+              <div class="w-full h-3 rounded-full bg-light-surface-container-high overflow-hidden" role="progressbar" aria-valuenow="84" aria-valuemin="0" aria-valuemax="100" aria-label="Kapasitas Zona Utama 84 persen">
+                <div class="h-full bg-light-primary rounded-full" style="width: 84%;"></div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-gutter-md pt-gutter-xs border-t border-light-outline-variant">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Tiket Terjual</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">2.400</span>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Di Dalam Area</span>
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">2.016</span>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Sisa Kuota</span>
+                  <span class="font-mono text-mono-md text-light-secondary tabular-nums" data-design-text-token="mono-md">384</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Bottom Two Mini Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md items-start">
+              <div class="bg-primary-soft rounded-xl p-gutter-md flex flex-col gap-gutter-xs text-left">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">Peringatan Staf</span>
+                  <span class="material-symbols-outlined text-light-primary text-title-md" aria-hidden="true">notifications_active</span>
+                </div>
+                <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Gerbang Timur Padat</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant text-left" data-design-text-token="body-sm">
+                  Arahkan pengunjung ke Pintu Keluar B yang terbuka.
+                </p>
+              </div>
+
+              <div class="bg-light-secondary-container rounded-xl p-gutter-md flex flex-col gap-gutter-xs text-left">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-label text-label-sm text-light-on-secondary-container" data-design-text-token="label-sm">Antrean Gerbang</span>
+                  <span class="material-symbols-outlined text-light-on-secondary-container text-title-md" aria-hidden="true">schedule</span>
+                </div>
+                <p class="font-title text-title-md text-light-on-secondary-container tabular-nums" data-design-text-token="title-md">3–4 Menit</p>
+                <p class="font-body text-body-sm text-light-on-secondary-container text-left" data-design-text-token="body-sm">
+                  148 pemindaian akses per menit berjalan lancar.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Features Section -->
+    <section id="fitur" class="py-section bg-light-surface border-t border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin flex flex-col gap-gutter-xl">
+        <div class="max-w-2xl flex flex-col gap-gutter-sm text-left">
+          <span class="font-label text-label-lg text-light-primary" data-design-text-token="label-lg">Fitur Utama Platform</span>
+          <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance" data-design-text-token="headline-lg">
+            Dua mesin utama untuk ketenangan operasional venue.
+          </h2>
+          <p class="font-body text-body-md text-light-on-surface-variant text-left text-pretty" data-design-text-token="body-md">
+            Dirancang khusus untuk kebutuhan B2B SaaS penyelenggara festival, konser, dan pengelola kawasan multi-zona.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl items-start">
+          <!-- Feature 1: Capacity Monitoring -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-lg text-left">
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-md">
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-primary-soft text-light-primary font-label text-label-sm" data-design-text-token="label-sm">
+                  Capacity Monitoring
+                </span>
+                <span class="material-symbols-outlined text-light-primary text-headline-md" aria-hidden="true">analytics</span>
+              </div>
+
+              <h3 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                Informasi kapasitas tiap zona &amp; peringatan batas aman
+              </h3>
+
+              <p class="font-body text-body-md text-light-on-surface-variant text-left" data-design-text-token="body-md">
+                Pantau perbandingan jumlah tiket terjual dengan estimasi pengunjung aktual di setiap area venue. Sistem memberi peringatan otomatis sebelum zona menyentuh batas kapasitas maksimal.
+              </p>
+            </div>
+
+            <!-- Clean Zone Table -->
+            <div class="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between font-label text-label-sm text-light-on-surface-variant pb-gutter-xs border-b border-light-outline-variant">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Area Venue</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Okupansi</span>
+              </div>
+              <div class="flex items-center justify-between py-gutter-xs gap-gutter-sm">
+                <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Amphitheater Utama</span>
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">1.840 / 2.000</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-primary-soft text-light-primary font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Waspada</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between py-gutter-xs gap-gutter-sm border-t border-light-outline-variant">
+                <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Taman Seni Nuanu</span>
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">620 / 1.200</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Aman</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Feature 2: Queue System & Crowd Monitoring -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-lg text-left">
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-md">
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">
+                  Queue &amp; Crowd Monitoring
+                </span>
+                <span class="material-symbols-outlined text-light-secondary text-headline-md" aria-hidden="true">qr_code_scanner</span>
+              </div>
+
+              <h3 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                Pantau titik kepadatan, pemindaian akses &amp; laporan staf
+              </h3>
+
+              <p class="font-body text-body-md text-light-on-surface-variant text-left" data-design-text-token="body-md">
+                Rekam data pemindaian akses di setiap pintu masuk dan deteksi titik kepadatan pengunjung secara real-time. Staf langsung menerima notifikasi jika area menjadi padat atau pintu keluar tertutup.
+              </p>
+            </div>
+
+            <!-- Clean Live Alert Feed -->
+            <div class="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between font-label text-label-sm text-light-on-surface-variant pb-gutter-xs border-b border-light-outline-variant">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Laporan Akses &amp; Staf</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Waktu</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm py-gutter-xs">
+                <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Pintu Keluar Selatan ditutup sementara • Staf dialihkan</span>
+                <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums shrink-0" data-design-text-token="mono-md">19:42</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm py-gutter-xs border-t border-light-outline-variant">
+                <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Jalur Antrean B dibuka untuk urai Gerbang Timur</span>
+                <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums shrink-0" data-design-text-token="mono-md">19:45</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Operational Flowchart Section -->
+    <section id="alur-kerja" class="py-section bg-light-surface-container-low border-y border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin flex flex-col gap-gutter-xl">
+        <div class="max-w-2xl flex flex-col gap-gutter-sm text-left">
+          <span class="font-label text-label-lg text-light-primary" data-design-text-token="label-lg">Alur Kerja Sistem</span>
+          <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance" data-design-text-token="headline-lg">
+            Dari pemindaian tiket hingga koordinasi staf dalam hitungan detik.
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-start">
+          <a href="../auth/Auth.html" class="bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary rounded-xl p-gutter-lg flex flex-col gap-gutter-sm text-left transition-colors duration-state-change">
+            <span class="font-mono text-label-lg text-light-primary tabular-nums" data-design-text-token="mono-md">Langkah 1</span>
+            <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Verifikasi &amp; Pilih Peran</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant text-left" data-design-text-token="body-md">
+              Input username dan password, lalu pilih peran sebagai Event Organizer (Admin) atau Panitia / Staff.
+            </p>
+          </a>
+
+          <a href="../capacity-monitoring/CapacityMonitoring.html" class="bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary rounded-xl p-gutter-lg flex flex-col gap-gutter-sm text-left transition-colors duration-state-change">
+            <span class="font-mono text-label-lg text-light-primary tabular-nums" data-design-text-token="mono-md">Langkah 2</span>
+            <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Dashboard Manajemen</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant text-left" data-design-text-token="body-md">
+              Admin memantau kapasitas area, mengelola antrean, dan mengirim peringatan ke staf jika area padat.
+            </p>
+          </a>
+
+          <a href="../staff-operations/StaffOperations.html" class="bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary rounded-xl p-gutter-lg flex flex-col gap-gutter-sm text-left transition-colors duration-state-change">
+            <span class="font-mono text-label-lg text-light-secondary tabular-nums" data-design-text-token="mono-md">Langkah 3</span>
+            <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Menu Operasional Staf</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant text-left" data-design-text-token="body-md">
+              Panitia melihat tugas aktif, notifikasi real-time, serta melaporkan kendala kondisi lapangan.
+            </p>
+          </a>
+
+          <a href="../crowd-queue/CrowdQueueMonitoring.html" class="bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary rounded-xl p-gutter-lg flex flex-col gap-gutter-sm text-left transition-colors duration-state-change">
+            <span class="font-mono text-label-lg text-light-secondary tabular-nums" data-design-text-token="mono-md">Langkah 4</span>
+            <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Pembaruan Real-time</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant text-left" data-design-text-token="body-md">
+              Sistem memperbarui kapasitas, queue, dan kondisi venue secara langsung agar acara tetap terstruktur.
+            </p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA & Demo Request Section (Labels for blanks instead of placeholders) -->
+    <section id="demo" class="py-section bg-light-surface">
+      <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin">
+        <div class="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-gutter-lg sm:p-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+          <div class="lg:col-span-5 flex flex-col gap-gutter-md text-left">
+            <span class="inline-flex self-start items-center px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">
+              Mulai Uji Coba Venue
+            </span>
+            <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance" data-design-text-token="headline-lg">
+              Siapkan event berikutnya dengan alur venue yang tertata.
+            </h2>
+            <p class="font-body text-body-md text-light-on-surface-variant max-w-prose text-left text-pretty" data-design-text-token="body-md">
+              Isi detail acara atau kawasan Anda untuk melihat simulasi Capacity Monitoring dan Queue Management yang disesuaikan dengan denah venue Anda.
+            </p>
+          </div>
+
+          <div class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg w-fit max-w-full">
+            <form id="demo-form" class="flex flex-col gap-gutter-md text-left" novalidate>
+              <div class="flex flex-wrap gap-gutter-md items-start">
+                <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs text-left w-full sm:w-64">
+                  <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Nama Lengkap</span>
+                  <input type="text" name="nama" required aria-describedby="nama-hint" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                  <span id="nama-hint" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Penanggung jawab operasional</span>
+                </label>
+
+                <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs text-left w-full sm:w-72">
+                  <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Nama Venue atau Event</span>
+                  <input type="text" name="venue" required aria-describedby="venue-hint" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                  <span id="venue-hint" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Contoh: Nuanu atau Healix</span>
+                </label>
+              </div>
+
+              <div class="flex flex-wrap gap-gutter-md items-start">
+                <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs text-left w-full sm:w-72">
+                  <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Email Bisnis</span>
+                  <div class="relative flex items-center">
+                    <span class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">mail</span>
+                    <input type="email" name="email" inputmode="email" required aria-describedby="email-hint" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-gutter-md py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                  </div>
+                  <span id="email-hint" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Gunakan email aktif tim Anda</span>
+                </label>
+
+                <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs text-left w-full sm:w-48">
+                  <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Kapasitas / Hari</span>
+                  <input type="number" name="kapasitas" inputmode="numeric" required aria-describedby="kapasitas-hint" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-2.5 font-body text-body-md text-light-on-surface tabular-nums focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+                  <span id="kapasitas-hint" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Perkiraan pengunjung</span>
+                </label>
+              </div>
+
+              <div class="pt-gutter-sm flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+                <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-7 py-3.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg">Kirim Permintaan Demo</span>
+                </button>
+                <span id="demo-feedback" class="hidden font-body text-body-sm text-light-on-secondary-container bg-light-secondary-container px-4 py-2 rounded-full" role="status">
+                  Permintaan demo tercatat. Tim Santai Sie! akan menghubungi Anda.
+                </span>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-light-surface-container-low border-t border-light-outline-variant py-8">
+    <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="w-7 h-7 rounded-sm bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-label-lg" aria-hidden="true">S</span>
+        <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Santai Sie!</span>
+        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">• Event Venue Management SaaS</span>
+      </div>
+      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+        © 2026 Santai Sie! — Solusi Kapasitas &amp; Antrean Venue.
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var form = document.getElementById('demo-form');
+      var feedback = document.getElementById('demo-feedback');
+      if (form && feedback) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          feedback.classList.remove('hidden');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
