@@ -19,6 +19,9 @@ import type {
   StaffSpecialization,
   DeploymentStatus,
   StaffAssignment,
+  ShuttleStopOption,
+  ShuttleRouteUnit,
+  ShuttleRerouteLog,
 } from '../types/santai';
 import {
   createInitialStaffPool,
@@ -27,12 +30,14 @@ import {
   createInitialNotifications,
   createInitialActivityTimeline,
 } from '../data/deploymentDefaults';
+import { createInitialShuttleUnits, getShuttleStopsForVenue } from '../data/shuttleDefaults';
 
 const STORAGE_KEY = 'santai_sie_dummy_db_v1';
 
 interface VenueOperationalState {
   safeThreshold: number;
   entryRestricted: boolean;
+  pausedZoneIds: string[];
   gateLanes: '2' | '4' | '6';
   exitBOpen: boolean;
   queueRedirected: boolean;
@@ -46,6 +51,8 @@ interface VenueOperationalState {
   deployments: DeploymentRecord[];
   staffNotifications: StaffNotificationItem[];
   deploymentActivity: DeploymentActivityEntry[];
+  shuttleUnits: ShuttleRouteUnit[];
+  shuttleRerouteLogs: ShuttleRerouteLog[];
 }
 
 interface StoredDemoRequest {
@@ -75,31 +82,55 @@ const INITIAL_VENUES: Record<VenueId, VenueConfig> = {
     ticketAllocation: 5000,
     ticketsSold: 4500,
     recentIncrement: 142,
-    openZonesCount: 3,
+    openZonesCount: 4,
     zones: [
-      { id: 'amphi', name: 'Amphitheater Utama', current: 1840, max: 2000, queued: 180 },
-      { id: 'paviliun', name: 'Paviliun Healix', current: 592, max: 800, queued: 65 },
-      { id: 'taman', name: 'Taman Seni Nuanu', current: 624, max: 1200, queued: 35 },
-      { id: 'kuliner', name: 'Area Kuliner Barat', current: 364, max: 500, queued: 30 },
+      {
+        id: 'amphi',
+        name: 'Bloomverse Main Stage (Biom Land / Junction Park)',
+        current: 1840,
+        max: 2000,
+        queued: 180,
+      },
+      {
+        id: 'paviliun',
+        name: 'Labyrinth Convention Center (Indoor)',
+        current: 696,
+        max: 800,
+        queued: 95,
+      },
+      {
+        id: 'taman',
+        name: 'Koridor Instalasi: Earth Sentinels – Biom Land (9 Area)',
+        current: 936,
+        max: 1200,
+        queued: 75,
+      },
+      {
+        id: 'kuliner',
+        name: 'Area Penyangga: Magic Garden & Kuliner',
+        current: 220,
+        max: 500,
+        queued: 15,
+      },
     ],
     charts: {
       all: {
         id: 'all',
-        label: 'Semua Zona (Maks 4.500)',
+        label: 'Semua Zona Healix (Maks 4.500)',
         max: 4500,
-        peak: 'Puncak: 18:00 (3.420)',
+        peak: 'Puncak: 18:00 (3.692)',
         points: [
-          { hour: '10:00', val: 980 },
-          { hour: '12:00', val: 1750 },
-          { hour: '14:00', val: 2340 },
-          { hour: '16:00', val: 3120 },
-          { hour: '18:00', val: 3420 },
+          { hour: '10:00', val: 1020 },
+          { hour: '12:00', val: 1840 },
+          { hour: '14:00', val: 2490 },
+          { hour: '16:00', val: 3260 },
+          { hour: '18:00', val: 3692 },
           { hour: '20:00', val: 3910 },
         ],
       },
       amphi: {
         id: 'amphi',
-        label: 'Amphitheater Utama (Maks 2.000)',
+        label: 'Bloomverse Main Stage • Biom Land (Maks 2.000)',
         max: 2000,
         peak: 'Puncak: 20:00 (1.840)',
         points: [
@@ -111,18 +142,32 @@ const INITIAL_VENUES: Record<VenueId, VenueConfig> = {
           { hour: '20:00', val: 1840 },
         ],
       },
-      taman: {
-        id: 'taman',
-        label: 'Taman Seni Nuanu (Maks 1.200)',
-        max: 1200,
-        peak: 'Puncak: 16:00 (780)',
+      kriya: {
+        id: 'kriya',
+        label: 'Labyrinth Convention Center (Maks 800)',
+        max: 800,
+        peak: 'Puncak: 18:00 (696)',
         points: [
           { hour: '10:00', val: 210 },
-          { hour: '12:00', val: 480 },
-          { hour: '14:00', val: 690 },
-          { hour: '16:00', val: 780 },
-          { hour: '18:00', val: 624 },
-          { hour: '20:00', val: 540 },
+          { hour: '12:00', val: 390 },
+          { hour: '14:00', val: 540 },
+          { hour: '16:00', val: 620 },
+          { hour: '18:00', val: 696 },
+          { hour: '20:00', val: 680 },
+        ],
+      },
+      taman: {
+        id: 'taman',
+        label: 'Koridor Instalasi Earth Sentinels–Biom Land (Maks 1.200)',
+        max: 1200,
+        peak: 'Puncak: 18:00 (936)',
+        points: [
+          { hour: '10:00', val: 280 },
+          { hour: '12:00', val: 520 },
+          { hour: '14:00', val: 740 },
+          { hour: '16:00', val: 860 },
+          { hour: '18:00', val: 936 },
+          { hour: '20:00', val: 890 },
         ],
       },
     },
@@ -193,42 +238,42 @@ const DUMMY_SCAN_LOGS_BY_VENUE: Record<VenueId, ScanLogEntry[]> = {
     {
       id: 'scan-nuanu-1',
       time: '18:14:22',
-      gate: 'Gerbang Timur #02',
+      gate: 'Junction Park → Biom Land #02',
       ticketCategory: 'Day Pass Reguler',
       status: 'Masuk',
     },
     {
       id: 'scan-nuanu-2',
       time: '18:14:09',
-      gate: 'Gerbang Timur #01',
+      gate: 'Labyrinth Convention Center #01',
       ticketCategory: 'VIP Healix',
       status: 'Masuk',
     },
     {
       id: 'scan-nuanu-3',
       time: '18:13:51',
-      gate: 'Pintu Utara #01',
+      gate: 'Pintu Utara / Magic Garden #01',
       ticketCategory: 'Day Pass Reguler',
       status: 'Keluar',
     },
     {
       id: 'scan-nuanu-4',
       time: '18:13:18',
-      gate: 'VIP Lounge #01',
+      gate: 'Bloomverse Main Stage VIP #01',
       ticketCategory: 'VIP Healix',
       status: 'Masuk',
     },
     {
       id: 'scan-nuanu-5',
       time: '18:12:44',
-      gate: 'Koridor Taman #02',
+      gate: 'Koridor Earth Sentinels #02',
       ticketCategory: 'Weekend Pass',
       status: 'Masuk',
     },
     {
       id: 'scan-nuanu-6',
       time: '18:12:05',
-      gate: 'Pintu Utara #01',
+      gate: 'Gerbang Timur #01',
       ticketCategory: 'Day Pass Reguler',
       status: 'Masuk',
     },
@@ -276,26 +321,26 @@ const DUMMY_TASKS_BY_VENUE: Record<VenueId, StaffTask[]> = {
   nuanu: [
     {
       id: 'task-nuanu-1',
-      title: 'Buka Jalur Antrean Cadangan Gerbang Timur',
-      subtitle: 'Prioritas Tinggi • Ditugaskan oleh Raka P.',
+      title: 'Atur Arus Masuk Bloomverse Main Stage (Biom Land / Junction Park)',
+      subtitle: 'Prioritas Tinggi • Kepadatan 92% • Ditugaskan oleh Raka P.',
       done: false,
     },
     {
       id: 'task-nuanu-2',
-      title: 'Periksa Akses Pintu Keluar B',
-      subtitle: 'Pastikan jalur evakuasi bebas hambatan',
+      title: 'Buka Jalur Antrean Indoor Labyrinth Convention Center',
+      subtitle: 'Sesi komedi & diskusi indoor mencapai 87% kapasitas',
       done: false,
     },
     {
       id: 'task-nuanu-3',
-      title: 'Siapkan Penunjuk Arah ke Taman Seni Nuanu',
-      subtitle: 'Pengalihan limpahan pengunjung Amphitheater Utama',
+      title: 'Siapkan Penunjuk Arah 9 Area Instalasi (Earth Sentinels – Biom Land)',
+      subtitle: 'Pengaturan arus satu arah dan pengalihan menuju Magic Garden',
       done: true,
     },
     {
       id: 'task-nuanu-4',
-      title: 'Pantau Kepadatan Area Kuliner Barat',
-      subtitle: 'Shift Sore • Koordinasi tim keamanan blok barat',
+      title: 'Periksa Akses Pintu Keluar B',
+      subtitle: 'Pastikan jalur evakuasi sisi timur bebas hambatan',
       done: false,
     },
   ],
@@ -333,23 +378,23 @@ const DUMMY_REPORTS_BY_VENUE: Record<VenueId, FieldReport[]> = {
     {
       id: 'rep-nuanu-2',
       timestamp: '18:04 WIB',
-      location: 'Gerbang Timur',
+      location: 'Labyrinth Convention Center',
       issue: 'Kepadatan Pengunjung Tinggi',
-      notes: 'Rombongan bus tiba bersamaan, antrean butuh 2 jalur scan tambahan.',
+      notes: 'Penonton sesi komedi & diskusi indoor memadati selasar masuk Labyrinth Convention Center.',
     },
     {
       id: 'rep-nuanu-3',
       timestamp: '17:52 WIB',
-      location: 'Koridor Tengah',
+      location: 'Earth Sentinels – Biom Land',
       issue: 'Butuh Penambahan Staf',
-      notes: 'Perlu 1 petugas pengarah arus menuju area Taman Seni Nuanu.',
+      notes: 'Arus padat di 9 area instalasi kreatif dari Earth Sentinels hingga Junction Park / Biom Land.',
     },
   ],
   'bali-arts': [
     {
       id: 'rep-bali-1',
       timestamp: '18:08 WIB',
-      location: 'Amphitheater Utama',
+      location: 'Main Stage Garuda',
       issue: 'Kepadatan Pengunjung Tinggi',
       notes: 'Area Main Stage Garuda terisi 90%, arus masuk diperlambat bertahap.',
     },
@@ -396,8 +441,8 @@ const INITIAL_DEMO_REQUESTS: StoredDemoRequest[] = [
 ];
 
 const DEFAULT_ALERT = {
-  title: 'Notifikasi Real-time: Pengalihan Arus Gerbang Timur',
-  body: 'Kepadatan di Gerbang Timur mencapai 88%. Petugas gerbang diminta mengarahkan pengunjung baru ke Jalur Taman Utara (38% kapasitas) dan memeriksa Pintu Keluar B.',
+  title: 'Notifikasi Real-time: Kepadatan Biom Land & Labyrinth Convention Center',
+  body: 'Kepadatan tinggi terpantau di Bloomverse Main Stage (Biom Land 92%), Labyrinth Convention Center (87%), serta 9 titik instalasi Earth Sentinels–Biom Land. Arahkan limpahan ke Magic Garden (#15) dan periksa Pintu Keluar B.',
   time: '18:14 WIB',
 };
 
@@ -405,6 +450,7 @@ function createInitialVenueOp(venueId: VenueId): VenueOperationalState {
   return {
     safeThreshold: 85,
     entryRestricted: false,
+    pausedZoneIds: [],
     gateLanes: '2',
     exitBOpen: false,
     queueRedirected: false,
@@ -418,6 +464,8 @@ function createInitialVenueOp(venueId: VenueId): VenueOperationalState {
     deployments: createInitialDeployments(venueId),
     staffNotifications: createInitialNotifications(venueId),
     deploymentActivity: createInitialActivityTimeline(venueId),
+    shuttleUnits: createInitialShuttleUnits(venueId),
+    shuttleRerouteLogs: [],
   };
 }
 
@@ -447,9 +495,24 @@ function createInitialDb(): DummyDatabaseSnapshot {
 
 function mergeVenueWithFallback(parsedVenue: VenueConfig | undefined, fallbackVenue: VenueConfig): VenueConfig {
   if (!parsedVenue) return fallbackVenue;
+  // Upgrade legacy Healix placeholder zone names automatically if cached in localStorage
+  const hasLegacyHealixZones =
+    fallbackVenue.id === 'nuanu' &&
+    Array.isArray(parsedVenue.zones) &&
+    parsedVenue.zones.some((z) => z.name === 'Amphitheater Utama' || z.name === 'Paviliun Healix');
+
+  if (hasLegacyHealixZones) {
+    return {
+      ...fallbackVenue,
+      zones: fallbackVenue.zones.map((z) => ({ ...z })),
+      charts: fallbackVenue.charts,
+    };
+  }
+
   return {
     ...fallbackVenue,
     ...parsedVenue,
+    charts: fallbackVenue.charts,
     ticketAllocation:
       typeof parsedVenue.ticketAllocation === 'number'
         ? parsedVenue.ticketAllocation
@@ -469,6 +532,10 @@ function mergeVenueStateWithFallback(
   fallbackOp: VenueOperationalState,
 ): VenueOperationalState {
   if (!parsedOp) return fallbackOp;
+  const hasLegacyDeploymentZones =
+    Array.isArray(parsedOp.deploymentZones) &&
+    parsedOp.deploymentZones.some((dz) => dz.locationName === 'Amphitheatre' && dz.issue.includes('Amphitheater Utama'));
+
   return {
     ...fallbackOp,
     ...parsedOp,
@@ -479,7 +546,7 @@ function mergeVenueStateWithFallback(
     staffPool:
       Array.isArray(parsedOp.staffPool) && parsedOp.staffPool.length > 0 ? parsedOp.staffPool : fallbackOp.staffPool,
     deploymentZones:
-      Array.isArray(parsedOp.deploymentZones) && parsedOp.deploymentZones.length > 0
+      !hasLegacyDeploymentZones && Array.isArray(parsedOp.deploymentZones) && parsedOp.deploymentZones.length > 0
         ? parsedOp.deploymentZones.map((dz, idx) => ({
             ...fallbackOp.deploymentZones[idx],
             ...dz,
@@ -497,6 +564,14 @@ function mergeVenueStateWithFallback(
       Array.isArray(parsedOp.deploymentActivity) && parsedOp.deploymentActivity.length > 0
         ? parsedOp.deploymentActivity
         : fallbackOp.deploymentActivity,
+    pausedZoneIds: Array.isArray(parsedOp.pausedZoneIds) ? parsedOp.pausedZoneIds : fallbackOp.pausedZoneIds,
+    shuttleUnits:
+      !hasLegacyDeploymentZones && Array.isArray(parsedOp.shuttleUnits) && parsedOp.shuttleUnits.length > 0
+        ? parsedOp.shuttleUnits
+        : fallbackOp.shuttleUnits,
+    shuttleRerouteLogs: Array.isArray(parsedOp.shuttleRerouteLogs)
+      ? parsedOp.shuttleRerouteLogs
+      : fallbackOp.shuttleRerouteLogs,
   };
 }
 
@@ -549,6 +624,7 @@ function getInitialRoute(): AppRoute {
   const target = hash || path;
   if (target.includes('auth')) return 'auth';
   if (target.includes('capacity')) return 'capacity';
+  if (target.includes('diagram') || target.includes('venue-diagram')) return 'venue-diagram';
   if (target.includes('crowd') || target.includes('queue')) return 'crowd-queue';
   if (target.includes('staff')) return 'staff';
   return 'landing';
@@ -557,6 +633,8 @@ function getInitialRoute(): AppRoute {
 interface SantaiSieContextValue {
   route: AppRoute;
   navigate: (next: AppRoute, sectionHash?: string) => void;
+  selectedMapPinId: string;
+  setSelectedMapPinId: (pinId: string) => void;
   activeVenueId: VenueId;
   setActiveVenueId: (id: VenueId) => void;
   venues: Record<VenueId, VenueConfig>;
@@ -564,7 +642,17 @@ interface SantaiSieContextValue {
   safeThreshold: number;
   setSafeThreshold: (val: number) => void;
   updateZoneMax: (zoneId: string, newMax: number) => void;
-  adjustZoneCheckIn: (zoneId: string, delta: number) => void;
+  pausedZoneIds: string[];
+  toggleZoneAccessPause: (zoneId: string) => void;
+  rerouteZoneOverflow: (fromZoneId: string, toZoneId?: string) => { ok: boolean; message: string };
+  recordGateScan: (payload: {
+    gate: string;
+    ticketCategory: string;
+    status: 'Masuk' | 'Keluar';
+    batchCount?: number;
+    zoneId?: string;
+  }) => void;
+  processQueueBatchAtGate: (zoneId?: string, count?: number) => void;
   entryRestricted: boolean;
   toggleEntryRestriction: () => void;
   gateLanes: '2' | '4' | '6';
@@ -587,6 +675,8 @@ interface SantaiSieContextValue {
   seedDummyDatabase: () => { ok: boolean; message: string };
   currentUser: UserAccount | null;
   activeRole: UserRole;
+  isManager: boolean;
+  setActiveRole: (role: UserRole) => void;
   loginUser: (username: string, password: string) => boolean;
   registerAccount: (name: string, username: string, password: string) => { ok: boolean; message: string };
   selectRoleAndEnter: (role: UserRole) => void;
@@ -655,6 +745,18 @@ interface SantaiSieContextValue {
     replaceAssignmentId?: string,
   ) => { ok: boolean; message: string };
   markNotificationRead: (notificationId: string) => void;
+  /* Shuttle Rerouting State & Actions */
+  shuttleStops: ShuttleStopOption[];
+  shuttleUnits: ShuttleRouteUnit[];
+  shuttleRerouteLogs: ShuttleRerouteLog[];
+  applyShuttleReroute: (payload: {
+    unitId: string;
+    bypassStopId: string;
+    targetStopId: string;
+    reason: string;
+    notifyStaff?: boolean;
+  }) => { ok: boolean; message: string };
+  restoreShuttleRoute: (unitId: string) => void;
 }
 
 const SantaiSieContext = createContext<SantaiSieContextValue | null>(null);
@@ -663,6 +765,7 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
   const [route, setRoute] = useState<AppRoute>(getInitialRoute);
   const [dbState, setDbState] = useState<DummyDatabaseSnapshot>(loadDummyDb);
   const [scanSeq, setScanSeq] = useState<number>(0);
+  const [selectedMapPinId, setSelectedMapPinId] = useState<string>('pin-5');
 
   useEffect(() => {
     try {
@@ -681,9 +784,11 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
           ? '/auth'
           : next === 'capacity'
             ? '/capacity'
-            : next === 'crowd-queue'
-              ? '/crowd-queue'
-              : '/staff';
+            : next === 'venue-diagram'
+              ? '/venue-diagram'
+              : next === 'crowd-queue'
+                ? '/crowd-queue'
+                : '/staff';
     window.history.pushState({ route: next }, '', routePath + (sectionHash ? `#${sectionHash}` : ''));
 
     if (sectionHash) {
@@ -750,10 +855,8 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const adjustZoneCheckIn = useCallback((zoneId: string, delta: number) => {
-    const now = new Date();
-    const timeStr = now.toTimeString().slice(0, 8);
-
+  const toggleZoneAccessPause = useCallback((zoneId: string) => {
+    const timeStr = formatWibTime();
     setDbState((prev) => {
       const vid = prev.activeVenueId;
       const venue = prev.venues[vid];
@@ -761,16 +864,246 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
       const targetZone = venue.zones.find((z) => z.id === zoneId);
       if (!targetZone) return prev;
 
-      const nextCurrent = clampInteger(targetZone.current + delta, 0, targetZone.max);
-      const appliedDelta = nextCurrent - targetZone.current;
-      if (appliedDelta === 0) return prev;
+      const isCurrentlyPaused = op.pausedZoneIds.includes(zoneId);
+      const nextPaused = isCurrentlyPaused
+        ? op.pausedZoneIds.filter((id) => id !== zoneId)
+        : [...op.pausedZoneIds, zoneId];
+
+      const nextAlert = isCurrentlyPaused
+        ? {
+            title: `Akses Zona Dibuka: ${targetZone.name}`,
+            body: `Pembatasan check-in sementara di ${targetZone.name} telah dicabut. Pemindaian masuk berjalan normal.`,
+            time: timeStr,
+          }
+        : {
+            title: `Pembatasan Masuk Aktif: ${targetZone.name}`,
+            body: `Check-in baru ke ${targetZone.name} ditahan sementara untuk menurunkan kepadatan zona.`,
+            time: timeStr,
+          };
+
+      const actEntry: DeploymentActivityEntry = {
+        id: `act-zone-${Date.now()}`,
+        timestamp: timeStr,
+        actor: prev.currentUser?.name ?? 'Event Organizer',
+        action: isCurrentlyPaused ? 'Akses Zona Dibuka' : 'Akses Zona Ditahan',
+        detail: `${targetZone.name}: ${isCurrentlyPaused ? 'Pemindaian masuk dilanjutkan kembali.' : 'Check-in baru ditahan sementara.'}`,
+        locationName: targetZone.name,
+      };
+
+      return {
+        ...prev,
+        venueStates: {
+          ...prev.venueStates,
+          [vid]: {
+            ...op,
+            pausedZoneIds: nextPaused,
+            latestStaffAlert: nextAlert,
+            deploymentActivity: [actEntry, ...op.deploymentActivity].slice(0, 20),
+          },
+        },
+      };
+    });
+  }, []);
+
+  const rerouteZoneOverflow = useCallback(
+    (fromZoneId: string, toZoneId?: string): { ok: boolean; message: string } => {
+      const vid = dbState.activeVenueId;
+      const venue = dbState.venues[vid];
+      const fromZone = venue.zones.find((z) => z.id === fromZoneId);
+      if (!fromZone) {
+        return { ok: false, message: 'Zona asal tidak ditemukan.' };
+      }
+
+      const candidateTarget =
+        (toZoneId ? venue.zones.find((z) => z.id === toZoneId) : undefined) ??
+        [...venue.zones]
+          .filter((z) => z.id !== fromZoneId)
+          .sort((a, b) => a.current / Math.max(1, a.max) - b.current / Math.max(1, b.max))[0];
+
+      if (!candidateTarget) {
+        return { ok: false, message: 'Tidak ada zona alternatif yang tersedia.' };
+      }
+
+      const availableRoom = Math.max(0, candidateTarget.max - candidateTarget.current);
+      const queueMove = Math.min(35, Math.max(10, Math.round(fromZone.queued * 0.45)));
+      const crowdMove = Math.min(25, fromZone.current, availableRoom);
+
+      if (fromZone.queued === 0 && crowdMove === 0) {
+        return { ok: false, message: `Tidak ada antrean atau ruang tujuan yang perlu dialihkan dari ${fromZone.name}.` };
+      }
+
+      const timeStr = formatWibTime();
+      const scanTime = new Date().toTimeString().slice(0, 8);
+      const actor = dbState.currentUser?.name ?? 'Event Organizer';
 
       const scanEntry: ScanLogEntry = {
-        id: `scan-cap-${Date.now()}`,
-        time: timeStr,
-        gate: targetZone.name,
-        ticketCategory: `Penyesuaian (${appliedDelta > 0 ? `+${appliedDelta}` : appliedDelta})`,
-        status: appliedDelta > 0 ? 'Masuk' : 'Keluar',
+        id: `scan-reroute-${Date.now()}`,
+        time: scanTime,
+        gate: `Pengalihan ke ${candidateTarget.name}`,
+        ticketCategory: `Arus Dialihkan (${queueMove + crowdMove} org)`,
+        status: 'Masuk',
+      };
+
+      const actEntry: DeploymentActivityEntry = {
+        id: `act-reroute-${Date.now()}`,
+        timestamp: timeStr,
+        actor,
+        action: 'Pengalihan Arus Zona',
+        detail: `Mengalihkan ~${queueMove} antrean & ${crowdMove} pengunjung dari ${fromZone.name} ke ${candidateTarget.name}.`,
+        locationName: candidateTarget.name,
+      };
+
+      setDbState((prev) => {
+        const currentVenue = prev.venues[vid];
+        const currentOp = prev.venueStates[vid];
+        return {
+          ...prev,
+          venues: {
+            ...prev.venues,
+            [vid]: {
+              ...currentVenue,
+              zones: currentVenue.zones.map((z) => {
+                if (z.id === fromZone.id) {
+                  return {
+                    ...z,
+                    current: Math.max(0, z.current - crowdMove),
+                    queued: Math.max(0, z.queued - queueMove),
+                  };
+                }
+                if (z.id === candidateTarget.id) {
+                  const checkInBoost = Math.min(queueMove, Math.max(0, z.max - z.current - crowdMove));
+                  return {
+                    ...z,
+                    current: Math.min(z.max, z.current + crowdMove + checkInBoost),
+                    queued: z.queued + Math.max(0, queueMove - checkInBoost),
+                  };
+                }
+                return z;
+              }),
+            },
+          },
+          venueStates: {
+            ...prev.venueStates,
+            [vid]: {
+              ...currentOp,
+              queueRedirected: true,
+              staffNotified: true,
+              latestStaffAlert: {
+                title: `Pengalihan Arus: ${fromZone.name} → ${candidateTarget.name}`,
+                body: `Sebagian antrean dan pengunjung (${queueMove + crowdMove} orang) diarahkan ke ${candidateTarget.name} yang kapasitasnya lebih longgar.`,
+                time: timeStr,
+              },
+              scanLogs: [scanEntry, ...currentOp.scanLogs].slice(0, 8),
+              deploymentActivity: [actEntry, ...currentOp.deploymentActivity].slice(0, 20),
+            },
+          },
+        };
+      });
+
+      return {
+        ok: true,
+        message: `Berhasil mengalihkan arus dari ${fromZone.name} menuju ${candidateTarget.name}.`,
+      };
+    },
+    [dbState.activeVenueId, dbState.currentUser?.name, dbState.venues],
+  );
+
+  const recordGateScan = useCallback(
+    (payload: {
+      gate: string;
+      ticketCategory: string;
+      status: 'Masuk' | 'Keluar';
+      batchCount?: number;
+      zoneId?: string;
+    }) => {
+      const scanTime = new Date().toTimeString().slice(0, 8);
+      const count = clampInteger(payload.batchCount ?? 1, 1, 50);
+
+      const entry: ScanLogEntry = {
+        id: `scan-manual-${Date.now()}`,
+        time: scanTime,
+        gate: payload.gate,
+        ticketCategory: count > 1 ? `${payload.ticketCategory} (${count} org)` : payload.ticketCategory,
+        status: payload.status,
+      };
+
+      setDbState((prev) => {
+        const vid = prev.activeVenueId;
+        const venue = prev.venues[vid];
+        const op = prev.venueStates[vid];
+        const gateLower = payload.gate.toLowerCase();
+        const targetZoneIdx = payload.zoneId
+          ? Math.max(0, venue.zones.findIndex((z) => z.id === payload.zoneId))
+          : gateLower.includes('magic') || gateLower.includes('pesisir') || gateLower.includes('kuliner')
+            ? 3
+            : gateLower.includes('sentinels') ||
+                gateLower.includes('koridor') ||
+                gateLower.includes('utara') ||
+                gateLower.includes('taman') ||
+                gateLower.includes('pasar')
+              ? 2
+              : gateLower.includes('labyrinth') || gateLower.includes('kriya') || gateLower.includes('ash')
+                ? 1
+                : 0;
+
+        return {
+          ...prev,
+          venues: {
+            ...prev.venues,
+            [vid]: {
+              ...venue,
+              recentIncrement: venue.recentIncrement + (payload.status === 'Masuk' ? count : 0),
+              zones: venue.zones.map((z, idx) => {
+                if (idx !== targetZoneIdx) return z;
+                if (payload.status === 'Masuk') {
+                  const nextCurrent = clampInteger(z.current + count, 0, z.max);
+                  const moved = nextCurrent - z.current;
+                  return {
+                    ...z,
+                    current: nextCurrent,
+                    queued: Math.max(0, z.queued - moved),
+                  };
+                }
+                return {
+                  ...z,
+                  current: Math.max(0, z.current - count),
+                };
+              }),
+            },
+          },
+          venueStates: {
+            ...prev.venueStates,
+            [vid]: {
+              ...op,
+              scanLogs: [entry, ...op.scanLogs].slice(0, 8),
+            },
+          },
+        };
+      });
+    },
+    [],
+  );
+
+  const processQueueBatchAtGate = useCallback((zoneId?: string, count = 25) => {
+    const scanTime = new Date().toTimeString().slice(0, 8);
+    setDbState((prev) => {
+      const vid = prev.activeVenueId;
+      const venue = prev.venues[vid];
+      const op = prev.venueStates[vid];
+      const targetIdx = zoneId ? Math.max(0, venue.zones.findIndex((z) => z.id === zoneId)) : 0;
+      const targetZone = venue.zones[targetIdx];
+      if (!targetZone) return prev;
+
+      const room = Math.max(0, targetZone.max - targetZone.current);
+      const moved = Math.min(count, targetZone.queued, room);
+      if (moved <= 0) return prev;
+
+      const entry: ScanLogEntry = {
+        id: `scan-batch-${Date.now()}`,
+        time: scanTime,
+        gate: `Pemindaian Cepat (${targetZone.name})`,
+        ticketCategory: `Gelombang Antrean (${moved} org)`,
+        status: 'Masuk',
       };
 
       return {
@@ -779,19 +1112,19 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
           ...prev.venues,
           [vid]: {
             ...venue,
-            recentIncrement: Math.max(0, venue.recentIncrement + (appliedDelta > 0 ? appliedDelta : 0)),
-            zones: venue.zones.map((z) => {
-              if (z.id !== zoneId) return z;
-              const nextQueued = Math.max(0, z.queued - appliedDelta);
-              return { ...z, current: nextCurrent, queued: nextQueued };
-            }),
+            recentIncrement: venue.recentIncrement + moved,
+            zones: venue.zones.map((z, idx) =>
+              idx === targetIdx
+                ? { ...z, current: z.current + moved, queued: Math.max(0, z.queued - moved) }
+                : z,
+            ),
           },
         },
         venueStates: {
           ...prev.venueStates,
           [vid]: {
             ...op,
-            scanLogs: [scanEntry, ...op.scanLogs].slice(0, 6),
+            scanLogs: [entry, ...op.scanLogs].slice(0, 8),
           },
         },
       };
@@ -1312,6 +1645,13 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
     [dbState.accounts],
   );
 
+  const setActiveRole = useCallback((role: UserRole) => {
+    setDbState((prev) => ({
+      ...prev,
+      activeRole: role,
+    }));
+  }, []);
+
   const selectRoleAndEnter = useCallback(
     (role: UserRole) => {
       setDbState((prev) => ({
@@ -1333,8 +1673,15 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
 
   const assignStaffToZoneDraft = useCallback(
     (staffId: string, zoneId: string): { ok: boolean; message?: string } => {
+      if (dbState.activeRole !== 'admin') {
+        return {
+          ok: false,
+          message: 'Akses terbatas: hanya Manager / Event Organizer yang dapat menyeret atau menugaskan staf.',
+        };
+      }
       let result: { ok: boolean; message?: string } = { ok: true };
       setDbState((prev) => {
+        if (prev.activeRole !== 'admin') return prev;
         const vid = prev.activeVenueId;
         const op = prev.venueStates[vid];
         const staff = op.staffPool.find((s) => s.id === staffId);
@@ -1378,12 +1725,13 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
       });
       return result;
     },
-    [],
+    [dbState.activeRole],
   );
 
   const moveStaffBetweenZoneDrafts = useCallback((staffId: string, fromZoneId: string, toZoneId: string) => {
     if (fromZoneId === toZoneId) return;
     setDbState((prev) => {
+      if (prev.activeRole !== 'admin') return prev;
       const vid = prev.activeVenueId;
       const op = prev.venueStates[vid];
       const toZone = op.deploymentZones.find((z) => z.id === toZoneId);
@@ -1415,6 +1763,7 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
 
   const removeStaffFromZoneDraft = useCallback((staffId: string, zoneId: string) => {
     setDbState((prev) => {
+      if (prev.activeRole !== 'admin') return prev;
       const vid = prev.activeVenueId;
       const op = prev.venueStates[vid];
       return {
@@ -1452,6 +1801,7 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
       },
     ) => {
       setDbState((prev) => {
+        if (prev.activeRole !== 'admin') return prev;
         const vid = prev.activeVenueId;
         const op = prev.venueStates[vid];
         return {
@@ -1485,6 +1835,7 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
 
   const cancelZoneDraft = useCallback((zoneId: string) => {
     setDbState((prev) => {
+      if (prev.activeRole !== 'admin') return prev;
       const vid = prev.activeVenueId;
       const op = prev.venueStates[vid];
       const zone = op.deploymentZones.find((z) => z.id === zoneId);
@@ -1523,9 +1874,13 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
       const existing = dbState.venueStates[dbState.activeVenueId].deploymentZones.find(
         (z) => z.mapPinId === payload.mapPinId,
       );
+      if (dbState.activeRole !== 'admin') {
+        return existing?.id ?? '';
+      }
       if (existing) {
         if (payload.linkedReportId || payload.issue) {
           setDbState((prev) => {
+            if (prev.activeRole !== 'admin') return prev;
             const vid = prev.activeVenueId;
             const op = prev.venueStates[vid];
             return {
@@ -1590,7 +1945,7 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
 
       return newId;
     },
-    [dbState.activeVenueId, dbState.venueStates],
+    [dbState.activeRole, dbState.activeVenueId, dbState.venueStates],
   );
 
   const confirmDeployStaff = useCallback(
@@ -1606,6 +1961,12 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
         linkedReportId?: string;
       },
     ): { ok: boolean; message: string; deploymentId?: string } => {
+      if (dbState.activeRole !== 'admin') {
+        return {
+          ok: false,
+          message: 'Akses terbatas: hanya Manager / Event Organizer yang dapat mengerahkan staf.',
+        };
+      }
       const vid = dbState.activeVenueId;
       const venue = dbState.venues[vid];
       const op = dbState.venueStates[vid];
@@ -1765,7 +2126,7 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
         deploymentId,
       };
     },
-    [dbState.activeVenueId, dbState.currentUser?.name, dbState.venueStates, dbState.venues],
+    [dbState.activeRole, dbState.activeVenueId, dbState.currentUser?.name, dbState.venueStates, dbState.venues],
   );
 
   const respondToAssignment = useCallback(
@@ -1929,6 +2290,7 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
     const timeStr = formatWibTime();
 
     setDbState((prev) => {
+      if (prev.activeRole !== 'admin') return prev;
       const vid = prev.activeVenueId;
       const op = prev.venueStates[vid];
       const dep = op.deployments.find((d) => d.id === deploymentId);
@@ -1977,6 +2339,12 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
 
   const reassignDeploymentStaff = useCallback(
     (deploymentId: string, newStaffId: string, replaceAssignmentId?: string): { ok: boolean; message: string } => {
+      if (dbState.activeRole !== 'admin') {
+        return {
+          ok: false,
+          message: 'Akses terbatas: hanya Manager / Event Organizer yang dapat menugaskan ulang staf.',
+        };
+      }
       const vid = dbState.activeVenueId;
       const venue = dbState.venues[vid];
       const op = dbState.venueStates[vid];
@@ -2094,7 +2462,7 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
 
       return { ok: true, message: `${newStaff.name} berhasil ditugaskan ke ${dep.locationName}.` };
     },
-    [dbState.activeVenueId, dbState.currentUser?.name, dbState.venueStates, dbState.venues],
+    [dbState.activeRole, dbState.activeVenueId, dbState.currentUser?.name, dbState.venueStates, dbState.venues],
   );
 
   const markNotificationRead = useCallback((notificationId: string) => {
@@ -2116,11 +2484,214 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const applyShuttleReroute = useCallback(
+    (payload: {
+      unitId: string;
+      bypassStopId: string;
+      targetStopId: string;
+      reason: string;
+      notifyStaff?: boolean;
+    }): { ok: boolean; message: string } => {
+      const vid = dbState.activeVenueId;
+      const venue = dbState.venues[vid];
+      const op = dbState.venueStates[vid];
+      const stops = getShuttleStopsForVenue(vid);
+      const unit = op.shuttleUnits.find((u) => u.id === payload.unitId);
+      const bypassStop = stops.find((s) => s.id === payload.bypassStopId);
+      const targetStop = stops.find((s) => s.id === payload.targetStopId);
+
+      if (!unit || !bypassStop || !targetStop) {
+        return { ok: false, message: 'Data unit shuttle atau halte tujuan tidak ditemukan.' };
+      }
+      if (bypassStop.id === targetStop.id) {
+        return { ok: false, message: 'Halte asal yang dilewati dan halte tujuan pengalihan harus berbeda.' };
+      }
+
+      const timeStr = formatWibTime();
+      const actor = dbState.currentUser?.name ?? 'Raka Pratama';
+      const cleanReason = sanitizeBoundedString(payload.reason, 200) || 'Pengalihan kepadatan halte';
+      const movedPassengers = Math.max(12, Math.min(45, Math.round(unit.waitingAtPrimaryStop * 0.55)));
+
+      // Build updated stop sequence: replace bypassed stop or append target stop cleanly
+      const filteredStops = unit.defaultStops.filter((lbl) => lbl !== bypassStop.shortLabel);
+      const nextActiveStops = filteredStops.includes(targetStop.shortLabel)
+        ? filteredStops
+        : [...filteredStops, targetStop.shortLabel];
+
+      const logEntry: ShuttleRerouteLog = {
+        id: `sr-${Date.now()}`,
+        timestamp: timeStr,
+        unitName: unit.name,
+        fromStop: bypassStop.shortLabel,
+        toStop: targetStop.shortLabel,
+        reason: cleanReason,
+        movedPassengers,
+        statusLabel: 'Dialihkan',
+      };
+
+      const actEntry: DeploymentActivityEntry = {
+        id: `act-sr-${Date.now()}`,
+        timestamp: timeStr,
+        actor,
+        action: 'Shuttle Rerouting Aktif',
+        detail: `${unit.name} melewati ${bypassStop.shortLabel} dan dialihkan ke ${targetStop.shortLabel} (${cleanReason}).`,
+        locationName: targetStop.shortLabel,
+      };
+
+      const newNotif: StaffNotificationItem | null = payload.notifyStaff
+        ? {
+            id: `notif-sr-${Date.now()}`,
+            title: `Reroute Shuttle: ${unit.vehicleCode}`,
+            destination: `${targetStop.shortLabel} (Bypass ${bypassStop.shortLabel})`,
+            instructions: `Arahkan antrean halte ke ${targetStop.shortLabel}. Alasan: ${cleanReason}.`,
+            priority: 'High',
+            assignedBy: actor,
+            venueName: venue.name,
+            timestamp: timeStr,
+            read: false,
+          }
+        : null;
+
+      setDbState((prev) => {
+        const curVenue = prev.venues[vid];
+        const curOp = prev.venueStates[vid];
+
+        // Sync queue shifts when bypassStop/targetStop link to venue zones
+        const updatedZones = curVenue.zones.map((z) => {
+          if (bypassStop.zoneId && z.id === bypassStop.zoneId) {
+            return { ...z, queued: Math.max(0, z.queued - movedPassengers) };
+          }
+          if (targetStop.zoneId && z.id === targetStop.zoneId) {
+            const canCheckIn = Math.min(Math.round(movedPassengers * 0.4), Math.max(0, z.max - z.current));
+            return {
+              ...z,
+              current: Math.min(z.max, z.current + canCheckIn),
+              queued: z.queued + Math.max(0, movedPassengers - canCheckIn),
+            };
+          }
+          return z;
+        });
+
+        return {
+          ...prev,
+          venues: {
+            ...prev.venues,
+            [vid]: {
+              ...curVenue,
+              zones: updatedZones,
+            },
+          },
+          venueStates: {
+            ...prev.venueStates,
+            [vid]: {
+              ...curOp,
+              queueRedirected: true,
+              staffNotified: payload.notifyStaff ? true : curOp.staffNotified,
+              latestStaffAlert: payload.notifyStaff
+                ? {
+                    title: `Shuttle Rerouting: ${unit.name}`,
+                    body: `${unit.vehicleCode} dialihkan dari ${bypassStop.shortLabel} menuju ${targetStop.shortLabel}. (${cleanReason})`,
+                    time: timeStr,
+                  }
+                : curOp.latestStaffAlert,
+              shuttleUnits: curOp.shuttleUnits.map((u) =>
+                u.id === unit.id
+                  ? {
+                      ...u,
+                      status: 'Rerouted',
+                      activeStops: nextActiveStops,
+                      bypassedStop: bypassStop.shortLabel,
+                      reroutedToStop: targetStop.shortLabel,
+                      bypassPinId: bypassStop.mapPinId,
+                      targetPinId: targetStop.mapPinId,
+                      rerouteReason: cleanReason,
+                      waitingAtPrimaryStop: Math.max(8, u.waitingAtPrimaryStop - movedPassengers),
+                      headwayMinutes: Math.max(4, u.headwayMinutes - 1),
+                      updatedAt: timeStr,
+                    }
+                  : u,
+              ),
+              shuttleRerouteLogs: [logEntry, ...curOp.shuttleRerouteLogs].slice(0, 12),
+              staffNotifications: newNotif ? [newNotif, ...curOp.staffNotifications] : curOp.staffNotifications,
+              deploymentActivity: [actEntry, ...curOp.deploymentActivity].slice(0, 20),
+            },
+          },
+        };
+      });
+
+      return {
+        ok: true,
+        message: `${unit.name} dialihkan dari ${bypassStop.shortLabel} ke ${targetStop.shortLabel}.`,
+      };
+    },
+    [dbState.activeVenueId, dbState.currentUser?.name, dbState.venueStates, dbState.venues],
+  );
+
+  const restoreShuttleRoute = useCallback((unitId: string) => {
+    const timeStr = formatWibTime();
+    setDbState((prev) => {
+      const vid = prev.activeVenueId;
+      const op = prev.venueStates[vid];
+      const unit = op.shuttleUnits.find((u) => u.id === unitId);
+      if (!unit) return prev;
+
+      const logEntry: ShuttleRerouteLog = {
+        id: `sr-res-${Date.now()}`,
+        timestamp: timeStr,
+        unitName: unit.name,
+        fromStop: unit.reroutedToStop ?? unit.activeStops[unit.activeStops.length - 1] ?? '-',
+        toStop: unit.defaultStops[0] ?? 'Rute Standar',
+        reason: 'Kepadatan halte sudah terkendali',
+        movedPassengers: 0,
+        statusLabel: 'Dipulihkan',
+      };
+
+      const actEntry: DeploymentActivityEntry = {
+        id: `act-sr-res-${Date.now()}`,
+        timestamp: timeStr,
+        actor: prev.currentUser?.name ?? 'Event Organizer',
+        action: 'Rute Shuttle Dipulihkan',
+        detail: `${unit.name} kembali ke rute standar (${unit.defaultStops.join(' → ')}).`,
+      };
+
+      return {
+        ...prev,
+        venueStates: {
+          ...prev.venueStates,
+          [vid]: {
+            ...op,
+            shuttleUnits: op.shuttleUnits.map((u) =>
+              u.id === unitId
+                ? {
+                    ...u,
+                    status: 'Normal',
+                    activeStops: [...u.defaultStops],
+                    bypassedStop: undefined,
+                    reroutedToStop: undefined,
+                    bypassPinId: undefined,
+                    targetPinId: undefined,
+                    rerouteReason: undefined,
+                    updatedAt: timeStr,
+                  }
+                : u,
+            ),
+            shuttleRerouteLogs: [logEntry, ...op.shuttleRerouteLogs].slice(0, 12),
+            deploymentActivity: [actEntry, ...op.deploymentActivity].slice(0, 20),
+          },
+        },
+      };
+    });
+  }, []);
+
+  const shuttleStops = getShuttleStopsForVenue(activeVenueId);
+
   return (
     <SantaiSieContext.Provider
       value={{
         route,
         navigate,
+        selectedMapPinId,
+        setSelectedMapPinId,
         activeVenueId,
         setActiveVenueId,
         venues: dbState.venues,
@@ -2128,7 +2699,11 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
         safeThreshold: activeOp.safeThreshold,
         setSafeThreshold,
         updateZoneMax,
-        adjustZoneCheckIn,
+        pausedZoneIds: activeOp.pausedZoneIds,
+        toggleZoneAccessPause,
+        rerouteZoneOverflow,
+        recordGateScan,
+        processQueueBatchAtGate,
         entryRestricted: activeOp.entryRestricted,
         toggleEntryRestriction,
         gateLanes: activeOp.gateLanes,
@@ -2151,6 +2726,8 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
         seedDummyDatabase,
         currentUser: dbState.currentUser,
         activeRole: dbState.activeRole,
+        isManager: dbState.activeRole === 'admin',
+        setActiveRole,
         loginUser,
         registerAccount,
         selectRoleAndEnter,
@@ -2172,6 +2749,11 @@ export function SantaiSieProvider({ children }: { children: React.ReactNode }) {
         cancelDeployment,
         reassignDeploymentStaff,
         markNotificationRead,
+        shuttleStops,
+        shuttleUnits: activeOp.shuttleUnits,
+        shuttleRerouteLogs: activeOp.shuttleRerouteLogs,
+        applyShuttleReroute,
+        restoreShuttleRoute,
       }}
     >
       {children}

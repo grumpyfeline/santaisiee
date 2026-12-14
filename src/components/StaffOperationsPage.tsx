@@ -501,9 +501,21 @@ export function StaffOperationsPage() {
                 className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-3 font-body text-body-md text-light-on-surface focus:border-light-primary focus-visible:ring-2 focus-visible:ring-light-primary focus:outline-none"
               >
                 <option value="Gerbang Timur">Gerbang Timur</option>
-                <option value="Amphitheater Utama">Amphitheater Utama</option>
+                {activeVenue.id === 'bali-arts' ? (
+                  <>
+                    <option value="Main Stage Garuda">Main Stage Garuda</option>
+                    <option value="Galeri Kriya">Galeri Kriya</option>
+                    <option value="Pasar Desain">Pasar Desain</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="Bloomverse Main Stage (Biom Land)">Bloomverse Main Stage (Biom Land)</option>
+                    <option value="Labyrinth Convention Center">Labyrinth Convention Center</option>
+                    <option value="Earth Sentinels – Biom Land">Earth Sentinels – Biom Land (9 Area)</option>
+                    <option value="Magic Garden">Magic Garden (Area Penyangga)</option>
+                  </>
+                )}
                 <option value="Pintu Keluar B">Pintu Keluar B</option>
-                <option value="Koridor Tengah">Koridor Tengah</option>
               </select>
             </label>
 

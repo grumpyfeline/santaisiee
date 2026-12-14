@@ -55,12 +55,16 @@ function getPriorityClass(priority: DeploymentPriority): string {
 
 export function LiveDeploymentTracking({ onSelectMapPin }: { onSelectMapPin?: (pinId: string) => void }) {
   const {
+    isManager,
+    navigate,
     deployments,
     staffPool,
     staffNotifications,
     deploymentActivity,
     cancelDeployment,
     reassignDeploymentStaff,
+    respondToAssignment,
+    updateAssignmentProgress,
   } = useSantaiSie();
 
   const [activeFilter, setActiveFilter] = useState<TrackingFilter>('All');
@@ -304,7 +308,7 @@ export function LiveDeploymentTracking({ onSelectMapPin }: { onSelectMapPin?: (p
                             </span>
                           )}
 
-                          {isMutable && (asg.status === 'Declined' || asg.status === 'Awaiting Response') && (
+                          {isManager && isMutable && (asg.status === 'Declined' || asg.status === 'Awaiting Response') && (
                             <button
                               type="button"
                               onClick={() => handleOpenReassign(dep.id, asg.id)}
@@ -313,12 +317,49 @@ export function LiveDeploymentTracking({ onSelectMapPin }: { onSelectMapPin?: (p
                               Tugaskan Pengganti
                             </button>
                           )}
+
+                          {!isManager && isMutable && asg.status === 'Awaiting Response' && (
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  respondToAssignment(dep.id, asg.id, 'accept');
+                                  setTrackingNotice(
+                                    `Permintaan penugasan untuk ${asg.staffName} di ${dep.locationName} diterima.`,
+                                  );
+                                }}
+                                className="px-3 py-1 rounded-md bg-light-primary text-light-on-primary font-label text-[11px] hover:bg-light-primary-container"
+                              >
+                                Accept Request
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => navigate('staff')}
+                                className="px-2.5 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-[11px] hover:bg-light-surface-container"
+                              >
+                                Kelola di Operasional Staf →
+                              </button>
+                            </div>
+                          )}
+
+                          {!isManager && isMutable && asg.status === 'Accepted' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updateAssignmentProgress(dep.id, asg.id, 'onsite');
+                                setTrackingNotice(`${asg.staffName} ditandai sudah tiba di ${dep.locationName}.`);
+                              }}
+                              className="self-start px-2.5 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-[11px] hover:bg-primary-soft"
+                            >
+                              Tandai Sudah di Lokasi (On Site)
+                            </button>
+                          )}
                         </div>
                       ))}
                     </div>
 
-                    {/* Admin Controls: Reassign & Cancel */}
-                    {isMutable && (
+                    {/* Admin Controls: Reassign & Cancel (Manager Only) */}
+                    {isManager && isMutable && (
                       <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-light-outline-variant">
                         <button
                           type="button"
@@ -337,8 +378,8 @@ export function LiveDeploymentTracking({ onSelectMapPin }: { onSelectMapPin?: (p
                       </div>
                     )}
 
-                    {/* Inline Reassign Form */}
-                    {reassignTarget?.deploymentId === dep.id && (
+                    {/* Inline Reassign Form (Manager Only) */}
+                    {isManager && reassignTarget?.deploymentId === dep.id && (
                       <form
                         onSubmit={handleConfirmReassign}
                         className="p-3 rounded-lg bg-light-surface-container-lowest border border-light-primary flex flex-wrap items-end gap-2"

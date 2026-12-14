@@ -18,6 +18,8 @@ export function DashboardShell({ children }: DashboardShellProps) {
     updateZoneMax,
     currentUser,
     activeRole,
+    isManager,
+    setActiveRole,
     logoutToAuth,
     seedDummyDatabase,
   } = useSantaiSie();
@@ -31,11 +33,9 @@ export function DashboardShell({ children }: DashboardShellProps) {
     setDummyFeedback(res.message);
   };
 
-  const isStaffView = route === 'staff';
-  const displayName =
-    currentUser?.name ?? (isStaffView || activeRole === 'staff' ? 'Sinta Dewi' : 'Raka Pratama');
+  const displayName = currentUser?.name ?? (activeRole === 'staff' ? 'Sinta Dewi' : 'Raka Pratama');
   const displayRole =
-    isStaffView || activeRole === 'staff' ? 'Panitia / Staff (On-ground)' : 'Event Organizer (Admin)';
+    activeRole === 'staff' ? 'Panitia / Staff (On-ground)' : 'Manager / Event Organizer';
   const initials = displayName
     .split(' ')
     .filter(Boolean)
@@ -43,7 +43,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
     .map((p) => p[0]?.toUpperCase() ?? '')
     .join('') || 'SS';
 
-  const handleNav = (target: 'capacity' | 'crowd-queue' | 'staff') => {
+  const handleNav = (target: 'capacity' | 'venue-diagram' | 'crowd-queue' | 'staff') => {
     setMobileOpen(false);
     navigate(target);
   };
@@ -140,10 +140,26 @@ export function DashboardShell({ children }: DashboardShellProps) {
                     : 'text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
                   analytics
                 </span>
                 <span>Capacity Monitoring</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleNav('venue-diagram')}
+                aria-current={route === 'venue-diagram' ? 'page' : undefined}
+                className={`flex items-center gap-gutter-sm px-3 py-2.5 rounded-lg font-label text-label-md transition-colors duration-120 text-left w-full ${
+                  route === 'venue-diagram'
+                    ? 'bg-primary-soft text-light-primary'
+                    : 'text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface'
+                }`}
+              >
+                <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
+                  map
+                </span>
+                <span className="leading-snug">Venue Diagram &amp; Crowd Management</span>
               </button>
 
               <button
@@ -156,7 +172,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
                     : 'text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
                   sensors
                 </span>
                 <span>Queue &amp; Crowd</span>
@@ -172,7 +188,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
                     : 'text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
                   badge
                 </span>
                 <span>Operasional Staf</span>
@@ -232,7 +248,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
           <div className="flex items-center gap-gutter-sm">
             <span
               className={`w-9 h-9 rounded-full flex items-center justify-center font-label text-label-lg shrink-0 ${
-                isStaffView || activeRole === 'staff'
+                activeRole === 'staff'
                   ? 'bg-light-secondary-container text-light-on-secondary-container'
                   : 'bg-primary-soft text-light-primary'
               }`}
@@ -245,6 +261,18 @@ export function DashboardShell({ children }: DashboardShellProps) {
               <span className="font-body text-label-sm text-light-on-surface-variant truncate">{displayRole}</span>
             </div>
           </div>
+          <label className="flex flex-col gap-1">
+            <span className="font-label text-[11px] text-light-on-surface-variant">MODE PERAN AKTIF</span>
+            <select
+              aria-label="Mode peran aktif"
+              value={activeRole}
+              onChange={(e) => setActiveRole(e.target.value as 'admin' | 'staff')}
+              className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-2.5 py-1.5 font-label text-label-sm text-light-on-surface focus:border-light-primary focus:outline-none"
+            >
+              <option value="admin">Manager / Event Organizer</option>
+              <option value="staff">Panitia / Staff (On-ground)</option>
+            </select>
+          </label>
           <button
             type="button"
             onClick={logoutToAuth}
@@ -324,9 +352,10 @@ export function DashboardShell({ children }: DashboardShellProps) {
                       type="number"
                       min={100}
                       step={50}
+                      disabled={!isManager}
                       value={zone.max}
                       onChange={(e) => updateZoneMax(zone.id, Number(e.target.value))}
-                      className="w-24 rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-2.5 py-1.5 font-mono text-mono-md text-light-on-surface tabular-nums focus:border-light-primary focus:outline-none"
+                      className="w-24 rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-2.5 py-1.5 font-mono text-mono-md text-light-on-surface tabular-nums focus:border-light-primary focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed"
                     />
                   </label>
                 </div>

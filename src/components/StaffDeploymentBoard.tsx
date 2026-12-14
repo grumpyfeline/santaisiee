@@ -73,6 +73,8 @@ export function StaffDeploymentBoard({
   highlightedZoneId,
 }: StaffDeploymentBoardProps) {
   const {
+    isManager,
+    navigate,
     staffPool,
     deploymentZones,
     deployments,
@@ -155,9 +157,9 @@ export function StaffDeploymentBoard({
     return 'Belum Ditugaskan';
   };
 
-  // Drag handlers
+  // Drag handlers (Manager only)
   const handlePoolDragStart = (e: React.DragEvent<HTMLDivElement>, staff: StaffMember) => {
-    if (staff.status !== 'Available') {
+    if (!isManager || staff.status !== 'Available') {
       e.preventDefault();
       return;
     }
@@ -170,6 +172,10 @@ export function StaffDeploymentBoard({
     staffId: string,
     fromZoneId: string,
   ) => {
+    if (!isManager) {
+      e.preventDefault();
+      return;
+    }
     e.dataTransfer.setData('application/json', JSON.stringify({ type: 'draft', staffId, fromZoneId }));
     e.dataTransfer.effectAllowed = 'move';
   };
@@ -177,6 +183,7 @@ export function StaffDeploymentBoard({
   const handleZoneDrop = (e: React.DragEvent<HTMLDivElement>, targetZone: DeploymentZone) => {
     e.preventDefault();
     setDragOverZoneId(null);
+    if (!isManager) return;
     onSelectZone(targetZone);
 
     try {
@@ -202,7 +209,7 @@ export function StaffDeploymentBoard({
 
   const handleTapAssignToZone = (zone: DeploymentZone) => {
     onSelectZone(zone);
-    if (!tapSelectedStaffId) return;
+    if (!isManager || !tapSelectedStaffId) return;
     const res = assignStaffToZoneDraft(tapSelectedStaffId, zone.id);
     if (!res.ok && res.message) {
       setBoardMessage({ ok: false, text: res.message });
@@ -314,11 +321,14 @@ export function StaffDeploymentBoard({
         <div className="flex flex-col gap-0.5">
           <span className="font-label text-label-sm text-light-primary">B. STAFF DEPLOYMENT BOARD</span>
           <h2 className="font-title text-title-lg text-light-on-surface">
-            Penugasan Staf Lapangan &amp; Drag-and-Drop Zona
+            {isManager
+              ? 'Penugasan Staf Lapangan & Drag-and-Drop Zona'
+              : 'Status Staf Lapangan & Sebaran Zona (Mode Lihat)'}
           </h2>
           <p className="font-body text-body-sm text-light-on-surface-variant text-left">
-            Seret staf berstatus Available (atau ketuk untuk perangkat sentuh) ke kartu lokasi tujuan, atur instruksi,
-            lalu konfirmasi untuk mengirim notifikasi penugasan.
+            {isManager
+              ? 'Seret staf berstatus Available (atau ketuk untuk perangkat sentuh) ke kartu lokasi tujuan, atur instruksi, lalu konfirmasi untuk mengirim notifikasi penugasan.'
+              : 'Panitia on-ground hanya dapat memantau ketersediaan staf dan kebutuhan zona. Pengaturan serta drag-and-drop penugasan hanya tersedia bagi Manager / Event Organizer.'}
           </p>
         </div>
 
@@ -362,7 +372,26 @@ export function StaffDeploymentBoard({
 
       {isExpanded && (
         <div className="flex flex-col gap-gutter-lg pt-gutter-sm border-t border-light-outline-variant">
-          {tapSelectedStaffId && (
+          {!isManager && (
+            <div
+              role="note"
+              className="px-4 py-3 rounded-lg bg-light-secondary-container border border-light-outline-variant text-light-on-secondary-container flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+            >
+              <span className="font-body text-body-sm">
+                <strong>Akses Panitia On-ground (Mode Lihat):</strong> Drag-and-drop dan pengerahan staf dinonaktifkan.
+                Anda dapat memantau lokasi, melapor situasi lapangan, atau menerima permintaan penugasan.
+              </span>
+              <button
+                type="button"
+                onClick={() => navigate('staff')}
+                className="px-3.5 py-1.5 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-sm text-light-primary hover:bg-light-surface-container whitespace-nowrap shrink-0 self-start sm:self-center"
+              >
+                Lapor &amp; Accept Tugas →
+              </button>
+            </div>
+          )}
+
+          {isManager && tapSelectedStaffId && (
             <div
               role="status"
               className="px-4 py-2.5 rounded-lg bg-primary-soft border border-light-primary text-light-on-surface flex flex-wrap items-center justify-between gap-2"
@@ -418,17 +447,20 @@ export function StaffDeploymentBoard({
                   const isRecommended = isStaffRecommendedForZone(staff, selectedZone);
                   const isTapSelected = tapSelectedStaffId === staff.id;
 
+                  const isDraggable = isManager && isAvailable;
                   return (
                     <div
                       key={staff.id}
-                      draggable={isAvailable}
+                      draggable={isDraggable}
                       onDragStart={(e) => handlePoolDragStart(e, staff)}
                       className={`p-3 rounded-lg border transition-all flex flex-col gap-2 ${
-                        isTapSelected
+                        isManager && isTapSelected
                           ? 'border-light-primary bg-primary-soft ring-2 ring-light-primary/40'
-                          : isAvailable
+                          : isDraggable
                             ? 'border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary cursor-grab active:cursor-grabbing'
-                            : 'border-light-outline-variant bg-light-surface-container/60 opacity-80 cursor-not-allowed'
+                            : isAvailable
+                              ? 'border-light-outline-variant bg-light-surface-container-lowest cursor-default'
+                              : 'border-light-outline-variant bg-light-surface-container/60 opacity-80 cursor-default'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -475,7 +507,7 @@ export function StaffDeploymentBoard({
                           )}
                         </div>
 
-                        {isAvailable && (
+                        {isManager && isAvailable && (
                           <button
                             type="button"
                             onClick={() =>
@@ -499,19 +531,23 @@ export function StaffDeploymentBoard({
                 <div>
                   <h3 className="font-title text-title-md text-light-on-surface">B. Deployment Zones</h3>
                   <p className="font-body text-label-sm text-light-on-surface-variant">
-                    Lepaskan staf di kartu lokasi tujuan (diurutkan dari Critical).
+                    {isManager
+                      ? 'Lepaskan staf di kartu lokasi tujuan (diurutkan dari Critical).'
+                      : 'Pilih kartu lokasi untuk melihat kebutuhan & personel bertugas.'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAddZone((s) => !s)}
-                  className="px-3 py-1.5 rounded-lg border border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-sm hover:bg-primary-soft whitespace-nowrap"
-                >
-                  {showAddZone ? 'Tutup Form' : '+ Tambah Lokasi'}
-                </button>
+                {isManager && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAddZone((s) => !s)}
+                    className="px-3 py-1.5 rounded-lg border border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-sm hover:bg-primary-soft whitespace-nowrap"
+                  >
+                    {showAddZone ? 'Tutup Form' : '+ Tambah Lokasi'}
+                  </button>
+                )}
               </div>
 
-              {showAddZone && (
+              {isManager && showAddZone && (
                 <form
                   onSubmit={handleCreateZone}
                   className="p-gutter-md rounded-xl bg-light-surface-container-low border border-light-primary/40 flex flex-col gap-2.5"
@@ -612,11 +648,13 @@ export function StaffDeploymentBoard({
                       id={`deployment-zone-card-${zone.id}`}
                       onClick={() => onSelectZone(zone)}
                       onDragOver={(e) => {
+                        if (!isManager) return;
                         e.preventDefault();
                         e.dataTransfer.dropEffect = 'move';
                         if (dragOverZoneId !== zone.id) setDragOverZoneId(zone.id);
                       }}
                       onDragLeave={() => {
+                        if (!isManager) return;
                         if (dragOverZoneId === zone.id) setDragOverZoneId(null);
                       }}
                       onDrop={(e) => handleZoneDrop(e, zone)}
@@ -671,34 +709,44 @@ export function StaffDeploymentBoard({
                           {draftStaffObjs.map((st) => (
                             <div
                               key={st.id}
-                              draggable
+                              draggable={isManager}
                               onDragStart={(e) => handleDraftChipDragStart(e, st.id, zone.id)}
                               onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-200 text-stone-950 border border-amber-400 font-label text-[11px] cursor-grab"
-                              title="Seret ke kartu lokasi lain atau klik × untuk melepas"
+                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-200 text-stone-950 border border-amber-400 font-label text-[11px] ${
+                                isManager ? 'cursor-grab' : 'cursor-default'
+                              }`}
+                              title={
+                                isManager
+                                  ? 'Seret ke kartu lokasi lain atau klik × untuk melepas'
+                                  : 'Terjadwal dalam draf oleh Manager'
+                              }
                             >
                               <span className="font-semibold">{st.name}</span>
-                              <button
-                                type="button"
-                                aria-label={`Keluarkan ${st.name} dari draf ${zone.locationName}`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  removeStaffFromZoneDraft(st.id, zone.id);
-                                }}
-                                className="ml-0.5 w-4 h-4 rounded hover:bg-black/15 flex items-center justify-center font-bold"
-                              >
-                                ×
-                              </button>
+                              {isManager && (
+                                <button
+                                  type="button"
+                                  aria-label={`Keluarkan ${st.name} dari draf ${zone.locationName}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeStaffFromZoneDraft(st.id, zone.id);
+                                  }}
+                                  className="ml-0.5 w-4 h-4 rounded hover:bg-black/15 flex items-center justify-center font-bold"
+                                >
+                                  ×
+                                </button>
+                              )}
                             </div>
                           ))}
                         </div>
                       ) : (
                         <div className="px-2.5 py-1.5 rounded-md border border-dashed border-light-outline-variant bg-light-surface-container-lowest/70 font-body text-[11px] text-light-on-surface-variant">
-                          Seret staf ke kartu ini untuk menyusun draf
+                          {isManager
+                            ? 'Seret staf ke kartu ini untuk menyusun draf'
+                            : 'Belum ada draf penempatan (hanya diatur oleh Manager)'}
                         </div>
                       )}
 
-                      {tapSelectedStaffId && (
+                      {isManager && tapSelectedStaffId && (
                         <button
                           type="button"
                           onClick={(e) => {
@@ -716,12 +764,12 @@ export function StaffDeploymentBoard({
               </div>
             </div>
 
-            {/* C. DEPLOYMENT CONFIGURATION & PREVIEW */}
+            {/* C. DEPLOYMENT CONFIGURATION & PREVIEW (Manager Editable / Staff Read-Only) */}
             <div className="xl:col-span-4 bg-light-surface-container-low border border-light-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-md">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="font-title text-title-md text-light-on-surface">
-                    Konfigurasi &amp; Pratinjau Penugasan
+                    {isManager ? 'Konfigurasi & Pratinjau Penugasan' : 'Ringkasan Kebutuhan Lokasi'}
                   </h3>
                   <span className="font-body text-label-sm text-light-on-surface-variant">
                     Lokasi terpilih:{' '}
@@ -737,156 +785,215 @@ export function StaffDeploymentBoard({
                 )}
               </div>
 
-              <div className="flex flex-col gap-2.5">
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-light-on-surface">Judul Penugasan</span>
-                  <input
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
-                  />
-                </label>
+              {isManager ? (
+                <>
+                  <div className="flex flex-col gap-2.5">
+                    <label className="flex flex-col gap-1">
+                      <span className="font-label text-label-sm text-light-on-surface">Judul Penugasan</span>
+                      <input
+                        type="text"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
+                      />
+                    </label>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-light-on-surface">Prioritas</span>
-                    <select
-                      value={priority}
-                      onChange={(e) => setPriority(e.target.value as DeploymentPriority)}
-                      className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-2.5 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="flex flex-col gap-1">
+                        <span className="font-label text-label-sm text-light-on-surface">Prioritas</span>
+                        <select
+                          value={priority}
+                          onChange={(e) => setPriority(e.target.value as DeploymentPriority)}
+                          className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-2.5 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
+                        >
+                          {PRIORITIES.map((p) => (
+                            <option key={p} value={p}>
+                              {p}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="flex flex-col gap-1">
+                        <span className="font-label text-label-sm text-light-on-surface">Target Personel</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={20}
+                          value={targetCount}
+                          onChange={(e) => setTargetCount(Math.max(1, Number(e.target.value) || 1))}
+                          className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-mono text-body-sm tabular-nums text-light-on-surface focus:border-light-primary focus:outline-none"
+                        />
+                      </label>
+                    </div>
+
+                    <label className="flex flex-col gap-1">
+                      <span className="font-label text-label-sm text-light-on-surface">Spesialisasi Dibutuhkan</span>
+                      <select
+                        value={requiredSpec}
+                        onChange={(e) => setRequiredSpec(e.target.value as StaffSpecialization)}
+                        className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
+                      >
+                        {SPECIALIZATIONS.map((sp) => (
+                          <option key={sp} value={sp}>
+                            {sp}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="flex flex-col gap-1">
+                      <span className="font-label text-label-sm text-light-on-surface">Instruksi Penugasan</span>
+                      <textarea
+                        rows={2}
+                        value={instructions}
+                        onChange={(e) => setInstructions(e.target.value)}
+                        className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
+                      />
+                    </label>
+
+                    <label className="flex flex-col gap-1">
+                      <span className="font-label text-label-sm text-light-on-surface">Catatan Tambahan</span>
+                      <input
+                        type="text"
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
+                      />
+                      <span className="font-body text-[11px] text-light-on-surface-variant">
+                        Opsional: perlengkapan HT, titik temu shift, atau kontak koordinator
+                      </span>
+                    </label>
+                  </div>
+
+                  {/* Deployment Preview Card */}
+                  <div className="p-3 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-label text-label-sm text-light-primary">Pratinjau Penugasan</span>
+                      <span className="font-mono text-label-sm font-semibold tabular-nums text-light-on-surface">
+                        {previewCompletionPct}% ({totalPreviewAllocated}/{targetCount})
+                      </span>
+                    </div>
+
+                    <div className="w-full h-2 rounded-full bg-light-surface-container-high overflow-hidden">
+                      <div
+                        className="h-full bg-light-primary rounded-full transition-all duration-240"
+                        style={{ width: `${previewCompletionPct}%` }}
+                      />
+                    </div>
+
+                    <div className="font-body text-label-sm text-light-on-surface-variant flex flex-col gap-0.5">
+                      <span>
+                        Lokasi: <strong className="text-light-on-surface">{selectedZone?.locationName}</strong>
+                      </span>
+                      <span>
+                        Staf Draf Dipilih:{' '}
+                        <strong className="text-light-on-surface">
+                          {draftStaffMembers.length > 0
+                            ? draftStaffMembers.map((s) => s.name).join(', ')
+                            : 'Belum ada staf di draf'}
+                        </strong>
+                      </span>
+                      <span className="line-clamp-2">Instruksi: {instructions || '—'}</span>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons: Save Draft, Deploy Staff (with Confirmation), Cancel */}
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      disabled={draftStaffMembers.length === 0}
+                      onClick={() => setConfirmModalOpen(true)}
+                      className={`w-full px-4 py-2.5 rounded-lg font-label text-label-sm transition-colors ${
+                        draftStaffMembers.length > 0
+                          ? 'bg-light-primary text-light-on-primary hover:bg-light-primary-container'
+                          : 'bg-light-surface-container-high text-light-on-surface-variant cursor-not-allowed'
+                      }`}
                     >
-                      {PRIORITIES.map((p) => (
-                        <option key={p} value={p}>
-                          {p}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      Deploy Staff ({draftStaffMembers.length} Staf)
+                    </button>
 
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-light-on-surface">Target Personel</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={20}
-                      value={targetCount}
-                      onChange={(e) => setTargetCount(Math.max(1, Number(e.target.value) || 1))}
-                      className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-mono text-body-sm tabular-nums text-light-on-surface focus:border-light-primary focus:outline-none"
-                    />
-                  </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={handleSaveDraft}
+                        className="px-3 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container"
+                      >
+                        Save Draft
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCancelDraft}
+                        className="px-3 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-error font-label text-label-sm hover:bg-light-error-container"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  <div className="p-3 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-label text-label-sm text-light-primary">Status Kebutuhan Lokasi</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-md font-label text-[11px] ${getPriorityBadgeStyle(
+                          selectedZone?.priority ?? 'Medium',
+                        )}`}
+                      >
+                        {selectedZone?.priority ?? 'Medium'}
+                      </span>
+                    </div>
+
+                    <div className="w-full h-2 rounded-full bg-light-surface-container-high overflow-hidden">
+                      <div
+                        className="h-full bg-light-primary rounded-full transition-all duration-240"
+                        style={{ width: `${previewCompletionPct}%` }}
+                      />
+                    </div>
+
+                    <div className="font-body text-label-sm text-light-on-surface-variant flex flex-col gap-1">
+                      <span>
+                        Kebutuhan:{' '}
+                        <strong className="text-light-on-surface">
+                          {selectedZone?.requiredSpecialization} ({totalPreviewAllocated}/{targetCount} personel)
+                        </strong>
+                      </span>
+                      <span>Kondisi: {selectedZone?.issue}</span>
+                      <span>Instruksi: {selectedZone?.draftInstructions || 'Menunggu arahan koordinator.'}</span>
+                    </div>
+                  </div>
+
+                  <p className="font-body text-label-sm text-light-on-surface-variant">
+                    Sebagai panitia on-ground, Anda hanya dapat melihat penempatan lokasi, melaporkan situasi, dan
+                    menerima permintaan penugasan yang dikirim Manager.
+                  </p>
+
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate('staff')}
+                      className="w-full px-4 py-2.5 rounded-lg bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors"
+                    >
+                      Terima Request Penugasan di Operasional Staf →
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('staff')}
+                      className="w-full px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors"
+                    >
+                      Lapor Situasi Lapangan
+                    </button>
+                  </div>
                 </div>
-
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-light-on-surface">Spesialisasi Dibutuhkan</span>
-                  <select
-                    value={requiredSpec}
-                    onChange={(e) => setRequiredSpec(e.target.value as StaffSpecialization)}
-                    className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
-                  >
-                    {SPECIALIZATIONS.map((sp) => (
-                      <option key={sp} value={sp}>
-                        {sp}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-light-on-surface">Instruksi Penugasan</span>
-                  <textarea
-                    rows={2}
-                    value={instructions}
-                    onChange={(e) => setInstructions(e.target.value)}
-                    className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
-                  />
-                </label>
-
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-light-on-surface">Catatan Tambahan</span>
-                  <input
-                    type="text"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
-                  />
-                  <span className="font-body text-[11px] text-light-on-surface-variant">
-                    Opsional: perlengkapan HT, titik temu shift, atau kontak koordinator
-                  </span>
-                </label>
-              </div>
-
-              {/* Deployment Preview Card */}
-              <div className="p-3 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-label text-label-sm text-light-primary">Pratinjau Penugasan</span>
-                  <span className="font-mono text-label-sm font-semibold tabular-nums text-light-on-surface">
-                    {previewCompletionPct}% ({totalPreviewAllocated}/{targetCount})
-                  </span>
-                </div>
-
-                <div className="w-full h-2 rounded-full bg-light-surface-container-high overflow-hidden">
-                  <div
-                    className="h-full bg-light-primary rounded-full transition-all duration-240"
-                    style={{ width: `${previewCompletionPct}%` }}
-                  />
-                </div>
-
-                <div className="font-body text-label-sm text-light-on-surface-variant flex flex-col gap-0.5">
-                  <span>
-                    Lokasi: <strong className="text-light-on-surface">{selectedZone?.locationName}</strong>
-                  </span>
-                  <span>
-                    Staf Draf Dipilih:{' '}
-                    <strong className="text-light-on-surface">
-                      {draftStaffMembers.length > 0
-                        ? draftStaffMembers.map((s) => s.name).join(', ')
-                        : 'Belum ada staf di draf'}
-                    </strong>
-                  </span>
-                  <span className="line-clamp-2">Instruksi: {instructions || '—'}</span>
-                </div>
-              </div>
-
-              {/* Action Buttons: Save Draft, Deploy Staff (with Confirmation), Cancel */}
-              <div className="flex flex-col gap-2">
-                <button
-                  type="button"
-                  disabled={draftStaffMembers.length === 0}
-                  onClick={() => setConfirmModalOpen(true)}
-                  className={`w-full px-4 py-2.5 rounded-lg font-label text-label-sm transition-colors ${
-                    draftStaffMembers.length > 0
-                      ? 'bg-light-primary text-light-on-primary hover:bg-light-primary-container'
-                      : 'bg-light-surface-container-high text-light-on-surface-variant cursor-not-allowed'
-                  }`}
-                >
-                  Deploy Staff ({draftStaffMembers.length} Staf)
-                </button>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSaveDraft}
-                    className="px-3 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container"
-                  >
-                    Save Draft
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCancelDraft}
-                    className="px-3 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-error font-label text-label-sm hover:bg-light-error-container"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* Confirmation Dialog for Deploy Staff */}
-      {confirmModalOpen && selectedZone && (
+      {/* Confirmation Dialog for Deploy Staff (Manager Only) */}
+      {isManager && confirmModalOpen && selectedZone && (
         <div
           className="fixed inset-0 z-50 bg-light-on-surface/40 flex items-center justify-center p-gutter-md"
           role="dialog"

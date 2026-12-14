@@ -8,20 +8,33 @@ export function CapacityMonitoringPage() {
     safeThreshold,
     entryRestricted,
     toggleEntryRestriction,
-    adjustZoneCheckIn,
+    pausedZoneIds,
+    toggleZoneAccessPause,
+    rerouteZoneOverflow,
     gateLanes,
     waitMinutesText,
     exitBOpen,
     queueRedirected,
     navigate,
+    setSelectedMapPinId,
   } = useSantaiSie();
 
   const chartKeys = Object.keys(activeVenue.charts);
   const [selectedChartKey, setSelectedChartKey] = useState<string>(chartKeys[0] ?? 'all');
+  const [zoneActionFeedback, setZoneActionFeedback] = useState<string>('');
 
   useEffect(() => {
     setSelectedChartKey(Object.keys(activeVenue.charts)[0] ?? 'all');
+    setZoneActionFeedback('');
   }, [activeVenue.id]);
+
+  const getPinIdForZone = (zoneId: string, idx: number): string => {
+    if (zoneId === 'amphi' || zoneId === 'garuda') return 'pin-5';
+    if (zoneId === 'paviliun' || zoneId === 'kriya') return 'pin-13';
+    if (zoneId === 'taman' || zoneId === 'pasar') return 'pin-4';
+    if (zoneId === 'kuliner' || zoneId === 'pesisir') return 'pin-15';
+    return idx === 0 ? 'pin-5' : idx === 1 ? 'pin-13' : idx === 2 ? 'pin-4' : 'pin-15';
+  };
 
   // Ticket allocation: sold vs. unsold counts
   const ticketAllocation = Math.max(activeVenue.ticketsSold, activeVenue.ticketAllocation);
@@ -152,10 +165,17 @@ export function CapacityMonitoringPage() {
           <div className="flex flex-wrap items-center gap-gutter-xs shrink-0 self-start sm:self-center">
             <button
               type="button"
+              onClick={() => navigate('venue-diagram')}
+              className="px-3 py-1 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-sm hover:bg-light-surface-container whitespace-nowrap"
+            >
+              Venue Diagram →
+            </button>
+            <button
+              type="button"
               onClick={() => navigate('crowd-queue')}
               className="px-3 py-1 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container whitespace-nowrap"
             >
-              Atur di Queue &amp; Crowd →
+              Queue &amp; Shuttle →
             </button>
             <span
               className={`px-2.5 py-1 rounded-md font-label text-label-sm whitespace-nowrap ${
@@ -311,82 +331,128 @@ export function CapacityMonitoringPage() {
           <div className="flex flex-col gap-1">
             <h2 className="font-title text-title-lg text-light-on-surface">Metrik Kapasitas per Zona Venue</h2>
             <p className="font-body text-body-sm text-light-on-surface-variant text-left">
-              Perbandingan pengunjung check-in, kapasitas maksimal, dan estimasi antrean tiap area venue (tersinkron
-              dengan peta &amp; gerbang)
+              Kelola pembatasan masuk per zona atau alihkan kelebihan antrean ke zona longgar. Perubahan langsung
+              memperbarui Venue Diagram &amp; Queue Monitoring.
             </p>
           </div>
 
-          <div className="flex flex-col gap-gutter-md">
-            {zonesWithMetrics.map((zone) => (
-              <div
-                key={zone.id}
-                className={`p-gutter-md rounded-lg border border-light-outline-variant flex flex-col gap-gutter-sm ${
-                  zone.isApproaching ? 'bg-primary-soft' : 'bg-light-surface-container-low'
-                }`}
+          {zoneActionFeedback && (
+            <div
+              role="status"
+              className="px-3 py-2 rounded-lg bg-light-secondary-container text-light-on-secondary-container font-body text-label-sm flex items-center justify-between gap-2"
+            >
+              <span>{zoneActionFeedback}</span>
+              <button
+                type="button"
+                onClick={() => setZoneActionFeedback('')}
+                className="font-label text-label-sm underline shrink-0"
               >
-                <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                  <span className="font-title text-title-md text-light-on-surface">{zone.name}</span>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-md font-mono text-label-sm tabular-nums ${
-                      zone.isApproaching
-                        ? 'bg-light-primary text-light-on-primary'
-                        : 'bg-light-secondary-container text-light-on-secondary-container'
-                    }`}
-                  >
-                    {zone.isCritical
-                      ? `Kritis · ${zone.pct}%`
-                      : zone.isApproaching
-                        ? `Mendekati Penuh · ${zone.pct}%`
-                        : `Normal · ${zone.pct}%`}
-                  </span>
-                </div>
+                Tutup
+              </button>
+            </div>
+          )}
 
-                <div className="w-full h-2 rounded-full bg-light-surface-container-lowest overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-240 ${
-                      zone.isApproaching ? 'bg-light-primary' : 'bg-light-secondary'
-                    }`}
-                    style={{ width: `${Math.min(100, zone.pct)}%` }}
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-1 border-t border-light-outline-variant">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-body text-body-sm text-light-on-surface tabular-nums">
-                    <span>
-                      Check-In:{' '}
-                      <strong className="font-mono font-semibold">
-                        {zone.current.toLocaleString('id-ID')} / {zone.max.toLocaleString('id-ID')}
-                      </strong>
-                    </span>
-                    <span>
-                      Antre: <strong className="font-mono font-semibold">~{zone.queued.toLocaleString('id-ID')}</strong>
-                    </span>
-                    <span>
-                      Sisa: <strong className="font-mono font-semibold">{zone.remaining.toLocaleString('id-ID')}</strong>
+          <div className="flex flex-col gap-gutter-md">
+            {zonesWithMetrics.map((zone, idx) => {
+              const isPaused = pausedZoneIds.includes(zone.id);
+              const canReroute = zone.id !== lowestZone.id && (zone.isApproaching || zone.queued > 0);
+              return (
+                <div
+                  key={zone.id}
+                  className={`p-gutter-md rounded-lg border border-light-outline-variant flex flex-col gap-gutter-sm ${
+                    zone.isApproaching || isPaused ? 'bg-primary-soft' : 'bg-light-surface-container-low'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-title text-title-md text-light-on-surface truncate">{zone.name}</span>
+                      {isPaused && (
+                        <span className="font-label text-label-sm text-light-primary">· Akses Ditahan</span>
+                      )}
+                    </div>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-md font-mono text-label-sm tabular-nums ${
+                        zone.isApproaching
+                          ? 'bg-light-primary text-light-on-primary'
+                          : 'bg-light-secondary-container text-light-on-secondary-container'
+                      }`}
+                    >
+                      {zone.isCritical
+                        ? `Kritis · ${zone.pct}%`
+                        : zone.isApproaching
+                          ? `Mendekati Penuh · ${zone.pct}%`
+                          : `Normal · ${zone.pct}%`}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => adjustZoneCheckIn(zone.id, -50)}
-                      aria-label={`Kurangi 50 check-in di ${zone.name}`}
-                      className="px-2.5 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-label-sm hover:bg-light-surface-container transition-colors"
-                    >
-                      -50
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => adjustZoneCheckIn(zone.id, 50)}
-                      aria-label={`Tambah 50 check-in di ${zone.name}`}
-                      className="px-2.5 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-label-sm hover:bg-light-surface-container transition-colors"
-                    >
-                      +50
-                    </button>
+                  <div className="w-full h-2 rounded-full bg-light-surface-container-lowest overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-240 ${
+                        zone.isApproaching ? 'bg-light-primary' : 'bg-light-secondary'
+                      }`}
+                      style={{ width: `${Math.min(100, zone.pct)}%` }}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-1 border-t border-light-outline-variant">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-body text-body-sm text-light-on-surface tabular-nums">
+                      <span>
+                        Check-In:{' '}
+                        <strong className="font-mono font-semibold">
+                          {zone.current.toLocaleString('id-ID')} / {zone.max.toLocaleString('id-ID')}
+                        </strong>
+                      </span>
+                      <span>
+                        Antre:{' '}
+                        <strong className="font-mono font-semibold">~{zone.queued.toLocaleString('id-ID')}</strong>
+                      </span>
+                      <span>
+                        Sisa:{' '}
+                        <strong className="font-mono font-semibold">{zone.remaining.toLocaleString('id-ID')}</strong>
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleZoneAccessPause(zone.id)}
+                        className={`px-2.5 py-1 rounded-md border font-label text-label-sm transition-colors whitespace-nowrap ${
+                          isPaused
+                            ? 'border-light-primary bg-light-primary text-light-on-primary'
+                            : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container'
+                        }`}
+                      >
+                        {isPaused ? 'Buka Akses Masuk' : 'Tahan Akses Masuk'}
+                      </button>
+
+                      {canReroute && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const res = rerouteZoneOverflow(zone.id, lowestZone.id);
+                            setZoneActionFeedback(res.message);
+                          }}
+                          className="px-2.5 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-sm hover:bg-primary-soft transition-colors whitespace-nowrap"
+                        >
+                          Alihkan ke {lowestZone.name.split(' ')[0]}
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedMapPinId(getPinIdForZone(zone.id, idx));
+                          navigate('venue-diagram');
+                        }}
+                        className="px-2.5 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface hover:bg-light-surface-container transition-colors whitespace-nowrap"
+                      >
+                        Diagram →
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </article>
 

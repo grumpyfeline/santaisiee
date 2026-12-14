@@ -1,5 +1,12 @@
 import React, { useState, useRef } from 'react';
-import type { VenueConfig, DeploymentZone, DeploymentRecord, FieldReport, StaffAssignment } from '../types/santai';
+import type {
+  VenueConfig,
+  DeploymentZone,
+  DeploymentRecord,
+  FieldReport,
+  StaffAssignment,
+  ShuttleRouteUnit,
+} from '../types/santai';
 
 export interface MapHotspot {
   id: string;
@@ -21,6 +28,7 @@ interface NuanuSemi3DMapProps {
   activeVenue: VenueConfig;
   safeThreshold: number;
   entryRestricted: boolean;
+  pausedZoneIds: string[];
   waitMinutesText: string;
   queueRedirected: boolean;
   exitBOpen: boolean;
@@ -30,13 +38,18 @@ interface NuanuSemi3DMapProps {
   deploymentZones: DeploymentZone[];
   deployments: DeploymentRecord[];
   fieldReports: FieldReport[];
+  shuttleUnits: ShuttleRouteUnit[];
+  isManager?: boolean;
   onDeployToLocation: (hotspot: MapHotspot) => void;
   onToggleQueueRedirect: () => void;
   onToggleExitB: () => void;
   onToggleEntryRestriction: () => void;
-  onAdjustZoneCheckIn: (zoneId: string, delta: number) => void;
+  onToggleZoneAccessPause: (zoneId: string) => void;
+  onRerouteZoneOverflow: (zoneId: string) => void;
   onSimulateScan: () => void;
   onReportSpotToStaff: (hotspot: MapHotspot) => void;
+  onSubmitSituationReport?: (location: string, issue: string, notes: string) => void;
+  onOpenShuttleRerouting: () => void;
 }
 
 interface HeatStyle {
@@ -103,6 +116,7 @@ export function NuanuSemi3DMap({
   activeVenue,
   safeThreshold,
   entryRestricted,
+  pausedZoneIds,
   waitMinutesText,
   queueRedirected,
   exitBOpen,
@@ -112,19 +126,27 @@ export function NuanuSemi3DMap({
   deploymentZones,
   deployments,
   fieldReports,
+  shuttleUnits,
+  isManager = true,
   onDeployToLocation,
   onToggleQueueRedirect,
   onToggleExitB,
   onToggleEntryRestriction,
-  onAdjustZoneCheckIn,
+  onToggleZoneAccessPause,
+  onRerouteZoneOverflow,
   onSimulateScan,
   onReportSpotToStaff,
+  onSubmitSituationReport,
+  onOpenShuttleRerouting,
 }: NuanuSemi3DMapProps) {
   const [viewMode, setViewMode] = useState<'semi3d' | 'flat'>('semi3d');
   const [tiltDeg, setTiltDeg] = useState<number>(36);
   const [yawDeg, setYawDeg] = useState<number>(-4);
   const [internalSelectedId, setInternalSelectedId] = useState<string>('pin-1');
   const [spotReportedId, setSpotReportedId] = useState<string | null>(null);
+  const [quickIssue, setQuickIssue] = useState<string>('Kepadatan Pengunjung Tinggi');
+  const [quickNotes, setQuickNotes] = useState<string>('');
+  const [quickReportSaved, setQuickReportSaved] = useState<string>('');
 
   const dragStartRef = useRef<{ x: number; y: number; tilt: number; yaw: number } | null>(null);
 
@@ -151,6 +173,8 @@ export function NuanuSemi3DMap({
     Math.min(96, Math.round(36 + totalQueued * 0.17 - laneRelief + (entryRestricted ? 8 : 0))),
   );
 
+  const isHealix = activeVenue.id === 'nuanu';
+
   const rawHotspots: Array<Omit<MapHotspot, 'accessStatus'> & { accessStatus?: string }> = [
     {
       id: 'pin-1',
@@ -167,8 +191,8 @@ export function NuanuSemi3DMap({
       statusNote: entryRestricted
         ? 'Pembatasan masuk Gerbang A aktif dari Capacity Monitoring; antrean ditahan sementara di luar gerbang.'
         : queueRedirected
-          ? `Sebagian antrean telah dialihkan ke ${tamanZone.name} (#15 Magic Garden).`
-          : 'Penumpukan pengunjung masuk dari area Parking 1.',
+          ? `Sebagian antrean telah dialihkan ke ${kulinerZone.name} (#15 Magic Garden).`
+          : 'Penumpukan pengunjung masuk dari area Parking 1 menuju Junction Park / Biom Land.',
       recommendedAction: entryRestricted
         ? 'Buka kembali Gerbang A saat okupansi turun di bawah batas aman atau aktifkan lebih banyak jalur scan.'
         : queueRedirected
@@ -178,51 +202,65 @@ export function NuanuSemi3DMap({
     {
       id: 'pin-2',
       landmarkNumber: '2',
-      name: `Funky Place • ${kulinerZone.name}`,
-      areaRole: 'Area Kuliner & Halte Bus 1 (Zona Kapasitas)',
+      name: 'Funky Place • Halte Bus 1',
+      areaRole: 'Koridor Akses Awal & Titik Transit Shuttle',
       xPct: 38.2,
       yPct: 82.8,
-      zoneId: kulinerZone.id,
-      densityPct: kulinerZonePct,
-      countLabel: `${kulinerZone.current.toLocaleString('id-ID')} / ${kulinerZone.max.toLocaleString('id-ID')} check-in (antre ~${kulinerZone.queued})`,
-      queueEstimate: `~${kulinerZone.queued} orang`,
-      statusNote:
-        kulinerZonePct >= safeThreshold
-          ? `${kulinerZone.name} melewati batas aman ${safeThreshold}%.`
-          : `${kulinerZone.name} terpantau stabil dan aman.`,
-      recommendedAction: 'Siagakan 1 petugas pengarah di jalur penyeberangan bus dan area kuliner.',
+      densityPct: isHealix ? 62 : kulinerZonePct,
+      countLabel: isHealix
+        ? '165 pengunjung transit menuju koridor instalasi'
+        : `${kulinerZone.current.toLocaleString('id-ID')} / ${kulinerZone.max.toLocaleString('id-ID')} check-in`,
+      queueEstimate: isHealix ? '~30 orang' : `~${kulinerZone.queued} orang`,
+      statusNote: isHealix
+        ? 'Arus pengunjung bergerak dari Halte Bus 1 menuju Earth Sentinels dan Biom Land.'
+        : `${kulinerZone.name} terpantau stabil.`,
+      recommendedAction: 'Siagakan 1 petugas pengarah di jalur penyeberangan bus menuju koridor instalasi.',
     },
     {
       id: 'pin-3',
       landmarkNumber: '3',
-      name: 'Aurora Media Park • Gate A',
-      areaRole: 'Koridor Instalasi Cahaya & Pos Gate A',
+      name: isHealix ? 'Aurora Media Park • Koridor Instalasi (9 Area)' : 'Aurora Media Park • Gate A',
+      areaRole: isHealix
+        ? 'Rangkaian 9 Area Aktivitas Kreatif (Earth Sentinels – Biom Land)'
+        : 'Koridor Instalasi Cahaya & Pos Gate A',
       xPct: 27.9,
       yPct: 73.6,
-      densityPct: 71,
-      countLabel: '210 pengunjung aktif',
+      densityPct: isHealix ? 76 : 71,
+      countLabel: isHealix ? '290 pengunjung di jalur instalasi kreatif' : '210 pengunjung aktif',
       accessStatus: entryRestricted ? 'Dibatasi (Gate A)' : 'Terbuka',
       queueEstimate: entryRestricted ? '~95 orang tertahan' : '~45 orang',
-      statusNote: 'Pengunjung mulai berkumpul menuju pintu masuk Amphitheatre dan loket Gate A.',
-      recommendedAction: 'Pastikan jalur pejalan kaki menuju The Earth Sentinels tetap lebar.',
+      statusNote: isHealix
+        ? 'Bagian dari 9 area instalasi & aktivitas pendukung yang membentang dari Earth Sentinels menuju Biom Land.'
+        : 'Pengunjung mulai berkumpul menuju pintu masuk panggung dan loket Gate A.',
+      recommendedAction: 'Pastikan jalur pejalan kaki dari The Earth Sentinels menuju Biom Land tetap satu arah.',
     },
     {
       id: 'pin-4',
       landmarkNumber: '4',
-      name: 'The Earth Sentinels',
-      areaRole: 'Zona Patung Ikonik',
+      name: isHealix ? `The Earth Sentinels • ${tamanZone.name}` : 'The Earth Sentinels',
+      areaRole: isHealix
+        ? 'Titik Awal Area Instalasi & 9 Zona Aktivitas → Biom Land'
+        : 'Zona Patung Ikonik',
       xPct: 22.1,
       yPct: 75.2,
-      densityPct: 78,
-      countLabel: '260 pengunjung aktif',
-      statusNote: 'Titik foto populer dengan kepadatan sedang-tinggi menjelang malam.',
-      recommendedAction: 'Arahkan alur keluar satu arah menuju panggung utama.',
+      zoneId: isHealix ? tamanZone.id : undefined,
+      densityPct: isHealix ? tamanZonePct : 78,
+      countLabel: isHealix
+        ? `${tamanZone.current.toLocaleString('id-ID')} / ${tamanZone.max.toLocaleString('id-ID')} di 9 area instalasi`
+        : '260 pengunjung aktif',
+      queueEstimate: isHealix ? `~${tamanZone.queued} orang` : undefined,
+      statusNote: isHealix
+        ? 'Kepadatan tinggi di titik awal instalasi & aktivitas pendukung (9 area berbeda hingga Biom Land).'
+        : 'Titik foto populer dengan kepadatan sedang-tinggi menjelang malam.',
+      recommendedAction: 'Arahkan alur pengunjung mengalir bertahap menuju Junction Park / Biom Land.',
     },
     {
       id: 'pin-5',
       landmarkNumber: '5',
-      name: `Amphitheatre • ${primaryZone.name}`,
-      areaRole: 'Panggung Utama Festival (Zona Kapasitas)',
+      name: isHealix ? 'Bloomverse Main Stage • Biom Land' : `Amphitheatre • ${primaryZone.name}`,
+      areaRole: isHealix
+        ? 'Panggung Utama Musik • Kawasan Junction Park / Biom Land (Zona Kapasitas)'
+        : 'Panggung Utama Festival (Zona Kapasitas)',
       xPct: 24.4,
       yPct: 79.4,
       zoneId: primaryZone.id,
@@ -232,9 +270,13 @@ export function NuanuSemi3DMap({
       queueEstimate: `~${primaryZone.queued} orang`,
       statusNote:
         primaryZonePct >= safeThreshold
-          ? `Melewati batas aman ${safeThreshold}%. Perlu perlambatan akses masuk panggung.`
+          ? isHealix
+            ? `Bloomverse Main Stage (Biom Land / Junction Park) melewati batas aman ${safeThreshold}%. Perlu perlambatan akses masuk panggung utama musik.`
+            : `Melewati batas aman ${safeThreshold}%. Perlu perlambatan akses masuk panggung.`
           : `Kepadatan ${primaryZone.name} masih di bawah batas aman ${safeThreshold}%.`,
-      recommendedAction: `Perlambat akses masuk zona panggung atau arahkan ke ${tamanZone.name} (#15).`,
+      recommendedAction: isHealix
+        ? `Perlambat arus masuk dari Earth Sentinels & Junction Park, lalu arahkan limpahan ke Magic Garden (#15).`
+        : `Perlambat akses masuk zona panggung atau arahkan ke ${tamanZone.name} (#15).`,
     },
     {
       id: 'pin-6',
@@ -255,9 +297,9 @@ export function NuanuSemi3DMap({
       areaRole: 'Menara Ikonik Barat Daya',
       xPct: 11.1,
       yPct: 90.2,
-      densityPct: 58,
-      countLabel: '120 pengunjung aktif',
-      statusNote: 'Kunjungan stabil dari tamu Luna Beach Club.',
+      densityPct: 48,
+      countLabel: '95 pengunjung aktif',
+      statusNote: 'Kunjungan stabil dan lengang di sisi barat daya.',
       recommendedAction: 'Jaga kelancaran akses tangga naik dan area pandang.',
     },
     {
@@ -267,11 +309,13 @@ export function NuanuSemi3DMap({
       areaRole: 'Zona Pesisir Barat • Halte Bus 2',
       xPct: 7.5,
       yPct: 81.4,
-      densityPct: 82,
-      countLabel: '410 pengunjung aktif',
-      queueEstimate: '~60 orang antre masuk',
-      statusNote: 'Kepadatan pesisir meningkat tinggi menjelang pertunjukan sore.',
-      recommendedAction: 'Siagakan 2 petugas keamanan pantai dan kontrol antrean bar masuk.',
+      densityPct: isHealix ? 56 : 82,
+      countLabel: isHealix ? '145 pengunjung pesisir' : '410 pengunjung aktif',
+      queueEstimate: isHealix ? '~20 orang' : '~60 orang antre masuk',
+      statusNote: isHealix
+        ? 'Kunjungan pesisir terkendali; keramaian utama terpusat di Biom Land, Labyrinth Convention Center, dan koridor instalasi.'
+        : 'Kepadatan pesisir meningkat tinggi menjelang pertunjukan sore.',
+      recommendedAction: 'Pertahankan alur shuttle Halte Bus 2 menuju Labyrinth & Biom Land.',
     },
     {
       id: 'pin-9',
@@ -300,19 +344,20 @@ export function NuanuSemi3DMap({
     {
       id: 'pin-11',
       landmarkNumber: '11',
-      name: `Ash • ${paviliunZone.name}`,
-      areaRole: 'Kubah Pertunjukan • Halte Bus 3 (Zona Kapasitas)',
+      name: isHealix ? 'Ash • Koridor Penunjang Barat' : `Ash • ${paviliunZone.name}`,
+      areaRole: isHealix ? 'Area Transit Kubah Barat' : 'Kubah Pertunjukan • Halte Bus 3 (Zona Kapasitas)',
       xPct: 19.0,
       yPct: 57.7,
-      zoneId: paviliunZone.id,
-      densityPct: paviliunZonePct,
-      countLabel: `${paviliunZone.current.toLocaleString('id-ID')} / ${paviliunZone.max.toLocaleString('id-ID')} check-in (antre ~${paviliunZone.queued})`,
-      queueEstimate: `~${paviliunZone.queued} orang`,
-      statusNote:
-        paviliunZonePct >= safeThreshold
-          ? `${paviliunZone.name} mendekati batas aman ${safeThreshold}%.`
-          : `Arus penonton di ${paviliunZone.name} berjalan lancar.`,
-      recommendedAction: 'Pantau antrean pintu masuk kubah setiap 15 menit.',
+      zoneId: isHealix ? undefined : paviliunZone.id,
+      densityPct: isHealix ? 54 : paviliunZonePct,
+      countLabel: isHealix
+        ? '135 pengunjung transit menuju Labyrinth'
+        : `${paviliunZone.current.toLocaleString('id-ID')} / ${paviliunZone.max.toLocaleString('id-ID')} check-in`,
+      queueEstimate: isHealix ? '~20 orang' : `~${paviliunZone.queued} orang`,
+      statusNote: isHealix
+        ? 'Pengunjung bergerak dari area Ash menuju sesi indoor di Labyrinth Convention Center (#13).'
+        : `Arus penonton di ${paviliunZone.name} berjalan lancar.`,
+      recommendedAction: 'Arahkan antrean sesi indoor tertib menuju selasar Labyrinth Convention Center (#13).',
     },
     {
       id: 'pin-12',
@@ -321,22 +366,33 @@ export function NuanuSemi3DMap({
       areaRole: 'Galeri Pameran Seni',
       xPct: 25.3,
       yPct: 51.3,
-      densityPct: 48,
-      countLabel: '110 pengunjung aktif',
+      densityPct: 46,
+      countLabel: '105 pengunjung aktif',
       statusNote: 'Kepadatan galeri masih sangat nyaman.',
-      recommendedAction: 'Dapat menerima limpahan pengunjung dari area Ash (#11).',
+      recommendedAction: 'Dapat menerima limpahan pengunjung dari Labyrinth Convention Center (#13).',
     },
     {
       id: 'pin-13',
       landmarkNumber: '13',
-      name: 'Labyrinth Collective',
-      areaRole: 'Studio Kreatif & Komunitas',
+      name: isHealix ? 'Labyrinth Convention Center' : 'Labyrinth Collective',
+      areaRole: isHealix
+        ? 'Komedi, Diskusi & Hiburan Indoor • Halte Bus 3 (Zona Kapasitas)'
+        : 'Studio Kreatif & Komunitas',
       xPct: 27.6,
       yPct: 59.5,
-      densityPct: 63,
-      countLabel: '175 pengunjung aktif',
-      statusNote: 'Kegiatan workshop berlangsung ramai namun teratur.',
-      recommendedAction: 'Pastikan koridor menuju Halte Bus 3 tidak terhalang antrean.',
+      zoneId: isHealix ? paviliunZone.id : undefined,
+      densityPct: isHealix ? paviliunZonePct : 63,
+      countLabel: isHealix
+        ? `${paviliunZone.current.toLocaleString('id-ID')} / ${paviliunZone.max.toLocaleString('id-ID')} indoor (antre ~${paviliunZone.queued})`
+        : '175 pengunjung aktif',
+      accessStatus: isHealix && paviliunZonePct >= safeThreshold ? 'Padat • Antrean Indoor' : 'Terbuka',
+      queueEstimate: isHealix ? `~${paviliunZone.queued} orang` : undefined,
+      statusNote: isHealix
+        ? 'Pusat acara komedi, diskusi, dan hiburan indoor Festival Healix; kepadatan mendekati batas ruangan.'
+        : 'Kegiatan workshop berlangsung ramai namun teratur.',
+      recommendedAction: isHealix
+        ? 'Atur antrean masuk sesi komedi & diskusi secara bergelombang serta jaga pintu keluar tetap bebas.'
+        : 'Pastikan koridor menuju Halte Bus 3 tidak terhalang antrean.',
     },
     {
       id: 'pin-14',
@@ -345,38 +401,40 @@ export function NuanuSemi3DMap({
       areaRole: 'Zona Edukasi & Taman Tengah',
       xPct: 40.9,
       yPct: 51.8,
-      densityPct: 52,
-      countLabel: '130 pengunjung keluarga',
+      densityPct: 49,
+      countLabel: '115 pengunjung keluarga',
       statusNote: 'Arus kunjungan keluarga stabil dan lengang.',
       recommendedAction: 'Jaga jarak aman pengunjung di jalur masuk kandang.',
     },
     {
       id: 'pin-15',
       landmarkNumber: '15',
-      name: `Magic Garden • ${tamanZone.name}`,
-      areaRole: 'Jalur Alternatif & Halte Bus 4 (Zona Kapasitas)',
+      name: isHealix ? `Magic Garden • ${kulinerZone.name}` : `Magic Garden • ${tamanZone.name}`,
+      areaRole: 'Jalur Alternatif Penyangga & Halte Bus 4 (Zona Kapasitas)',
       xPct: 44.3,
       yPct: 46.8,
-      zoneId: tamanZone.id,
-      densityPct: tamanZonePct,
-      countLabel: `${tamanZone.current.toLocaleString('id-ID')} / ${tamanZone.max.toLocaleString('id-ID')} check-in (antre ~${tamanZone.queued})`,
-      queueEstimate: `~${tamanZone.queued} orang`,
+      zoneId: isHealix ? kulinerZone.id : tamanZone.id,
+      densityPct: isHealix ? kulinerZonePct : tamanZonePct,
+      countLabel: isHealix
+        ? `${kulinerZone.current.toLocaleString('id-ID')} / ${kulinerZone.max.toLocaleString('id-ID')} check-in (antre ~${kulinerZone.queued})`
+        : `${tamanZone.current.toLocaleString('id-ID')} / ${tamanZone.max.toLocaleString('id-ID')} check-in (antre ~${tamanZone.queued})`,
+      queueEstimate: isHealix ? `~${kulinerZone.queued} orang` : `~${tamanZone.queued} orang`,
       statusNote: queueRedirected
-        ? `Aktif menerima limpahan pengunjung dari Gerbang Timur (#1) ke ${tamanZone.name}.`
-        : 'Kapasitas jalur masih longgar dan siap menerima pengalihan.',
-      recommendedAction: 'Gunakan jalur ini sebagai rute alternatif utama dari Parking 1 (#1).',
+        ? 'Aktif menerima limpahan pengunjung & rute shuttle dari titik padat.'
+        : 'Kapasitas area penyangga masih longgar (aman) dan siap menerima pengalihan.',
+      recommendedAction: 'Gunakan sebagai titik penyangga utama pengalihan antrean & Shuttle Rerouting.',
     },
     {
       id: 'pin-16',
       landmarkNumber: '16',
-      name: 'Lumeira',
-      areaRole: 'Zona Kebugaran & Halte Bus 5',
+      name: 'Lumeira • Halte Bus 5',
+      areaRole: 'Zona Kebugaran & Penghubung Junction Park',
       xPct: 54.4,
       yPct: 48.0,
       densityPct: 45,
       countLabel: '95 pengunjung aktif',
       statusNote: 'Area tenang dengan sirkulasi keluar-masuk yang lancar.',
-      recommendedAction: 'Koordinasi kedatangan shuttle bus di Halte 5.',
+      recommendedAction: 'Koordinasi kedatangan shuttle bus di Halte 5 menuju Junction Park.',
     },
     {
       id: 'pin-17',
@@ -422,25 +480,37 @@ export function NuanuSemi3DMap({
     {
       id: 'pin-20',
       landmarkNumber: '20',
-      name: 'Nuanu Park • Koridor Tengah',
-      areaRole: 'Area Teras & Jalur Penghubung',
+      name: isHealix ? 'Junction Park / Biom Land • Ujung Koridor Instalasi' : 'Nuanu Park • Koridor Tengah',
+      areaRole: isHealix
+        ? 'Area Junction Park / Biom Land & 9 Titik Aktivitas Pendukung'
+        : 'Area Teras & Jalur Penghubung',
       xPct: 56.5,
       yPct: 62.6,
-      densityPct: 56,
-      countLabel: '140 pengunjung transit',
-      statusNote: 'Arus perpindahan antar zona berjalan lancar.',
-      recommendedAction: 'Pastikan rambu arah menuju Pintu Keluar B (#18) tetap terlihat jelas.',
+      densityPct: isHealix ? 81 : 56,
+      countLabel: isHealix ? '480 pengunjung di kawasan Junction Park / Biom Land' : '140 pengunjung transit',
+      statusNote: isHealix
+        ? 'Titik pertemuan arus pengunjung dari 9 area instalasi Earth Sentinels menuju Bloomverse Main Stage di Biom Land.'
+        : 'Arus perpindahan antar zona berjalan lancar.',
+      recommendedAction: 'Pastikan rambu arah antara Bloomverse Main Stage, Magic Garden (#15), dan Pintu Keluar B (#18) terlihat jelas.',
     },
   ];
 
-  const hotspots: MapHotspot[] = rawHotspots.map((item) => ({
-    ...item,
-    accessStatus: item.accessStatus ?? 'Terbuka',
-  }));
+  const hotspots: MapHotspot[] = rawHotspots.map((item) => {
+    const isZonePaused = item.zoneId ? pausedZoneIds.includes(item.zoneId) : false;
+    return {
+      ...item,
+      accessStatus: isZonePaused ? 'Akses Masuk Ditahan' : item.accessStatus ?? 'Terbuka',
+    };
+  });
 
   const selectedHotspot = hotspots.find((h) => h.id === activeSelectedId) ?? hotspots[0];
   const selectedIsClosedExit = selectedHotspot.id === 'pin-18' && !exitBOpen;
   const selectedStyle = getCrowdHeatStyle(selectedHotspot.densityPct, selectedIsClosedExit);
+  const selectedZonePaused = selectedHotspot.zoneId ? pausedZoneIds.includes(selectedHotspot.zoneId) : false;
+  const reroutedShuttles = shuttleUnits.filter((u) => u.status === 'Rerouted');
+  const isBusStopPin = ['pin-1', 'pin-2', 'pin-8', 'pin-11', 'pin-13', 'pin-15', 'pin-16', 'pin-18'].includes(
+    selectedHotspot.id,
+  );
 
   // Map Staff Deployment & Incident look-ups (kept visually distinct from crowd density)
   const getActiveAssignmentsForPin = (pinId: string): StaffAssignment[] => {
@@ -463,8 +533,9 @@ export function NuanuSemi3DMap({
     const name = selectedHotspot.name.toLowerCase();
     if (selectedHotspot.id === 'pin-18' && loc.includes('keluar b')) return true;
     if ((selectedHotspot.id === 'pin-1' || selectedHotspot.id === 'pin-2') && loc.includes('gerbang timur')) return true;
-    if (selectedHotspot.id === 'pin-5' && loc.includes('amphitheater')) return true;
-    if (selectedHotspot.id === 'pin-20' && loc.includes('koridor')) return true;
+    if (selectedHotspot.id === 'pin-5' && (loc.includes('bloomverse') || loc.includes('biom') || loc.includes('amphitheater'))) return true;
+    if (selectedHotspot.id === 'pin-13' && loc.includes('labyrinth')) return true;
+    if ((selectedHotspot.id === 'pin-4' || selectedHotspot.id === 'pin-20') && (loc.includes('sentinels') || loc.includes('biom') || loc.includes('koridor'))) return true;
     return name.includes(loc);
   });
 
@@ -646,22 +717,42 @@ export function NuanuSemi3DMap({
                   );
                 })}
 
-                {/* Redirect Flow Line when queueRedirected is active */}
-                {queueRedirected && (
+                {/* Redirect Flow & Shuttle Rerouting Lines */}
+                {(queueRedirected || reroutedShuttles.length > 0) && (
                   <svg
                     viewBox="0 0 100 100"
                     preserveAspectRatio="none"
                     className="absolute inset-0 w-full h-full pointer-events-none"
                     aria-hidden="true"
                   >
-                    <path
-                      d="M 57.9 83.8 Q 57 70 56.5 62.6 T 44.3 46.8"
-                      fill="none"
-                      stroke="#FACC15"
-                      strokeWidth="1"
-                      strokeDasharray="2 1.4"
-                      strokeLinecap="round"
-                    />
+                    {queueRedirected && (
+                      <path
+                        d="M 57.9 83.8 Q 57 70 56.5 62.6 T 44.3 46.8"
+                        fill="none"
+                        stroke="#FACC15"
+                        strokeWidth="1"
+                        strokeDasharray="2 1.4"
+                        strokeLinecap="round"
+                      />
+                    )}
+                    {reroutedShuttles.map((unit) => {
+                      const fromSpot = hotspots.find((h) => h.id === unit.bypassPinId);
+                      const toSpot = hotspots.find((h) => h.id === unit.targetPinId);
+                      if (!fromSpot || !toSpot) return null;
+                      const midX = (fromSpot.xPct + toSpot.xPct) / 2;
+                      const midY = Math.min(fromSpot.yPct, toSpot.yPct) - 10;
+                      return (
+                        <path
+                          key={`sr-line-${unit.id}`}
+                          d={`M ${fromSpot.xPct} ${fromSpot.yPct} Q ${midX} ${midY} ${toSpot.xPct} ${toSpot.yPct}`}
+                          fill="none"
+                          stroke="#2563EB"
+                          strokeWidth="1.2"
+                          strokeDasharray="2.2 1.2"
+                          strokeLinecap="round"
+                        />
+                      );
+                    })}
                   </svg>
                 )}
               </div>
@@ -907,6 +998,31 @@ export function NuanuSemi3DMap({
               </div>
             )}
 
+            {/* Shuttle Stop & Rerouting Indicator if applicable */}
+            {isBusStopPin && (
+              <div className="p-gutter-sm rounded-lg bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-between gap-2">
+                <div className="flex flex-col min-w-0">
+                  <span className="font-label text-label-sm text-light-on-surface">
+                    Koridor Shuttle Bus
+                  </span>
+                  <span className="font-body text-label-sm text-light-on-surface-variant truncate">
+                    {reroutedShuttles.some(
+                      (u) => u.bypassPinId === selectedHotspot.id || u.targetPinId === selectedHotspot.id,
+                    )
+                      ? 'Pengalihan rute shuttle sedang aktif pada titik ini'
+                      : 'Terhubung dengan rute Bus Loop venue'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenShuttleRerouting}
+                  className="px-2.5 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-low font-label text-label-sm text-light-primary hover:bg-light-surface-container whitespace-nowrap shrink-0"
+                >
+                  Shuttle Rerouting →
+                </button>
+              </div>
+            )}
+
             <p className="font-body text-body-sm text-light-on-surface text-left">{selectedHotspot.statusNote}</p>
             <p className="font-body text-body-sm text-light-on-surface-variant text-left">
               Rekomendasi: {selectedHotspot.recommendedAction}
@@ -914,90 +1030,146 @@ export function NuanuSemi3DMap({
           </div>
 
           <div className="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-light-outline-variant">
-            <button
-              type="button"
-              onClick={() => onDeployToLocation(selectedHotspot)}
-              className="w-full inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 rounded-lg bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors"
-            >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                group_add
-              </span>
-              <span>Deploy Staff to This Location</span>
-            </button>
-
-            {selectedHotspot.id === 'pin-1' && (
+            {isManager ? (
               <>
                 <button
                   type="button"
-                  onClick={onToggleQueueRedirect}
-                  className="w-full px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors"
+                  onClick={() => onDeployToLocation(selectedHotspot)}
+                  className="w-full inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 rounded-lg bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors"
                 >
-                  {queueRedirected ? 'Pulihkan Antrean Parking 1' : 'Alihkan ke Magic Garden (#15)'}
+                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                    group_add
+                  </span>
+                  <span>Deploy Staff to This Location</span>
                 </button>
+
+                {selectedHotspot.id === 'pin-1' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={onToggleQueueRedirect}
+                      className="w-full px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors"
+                    >
+                      {queueRedirected ? 'Pulihkan Antrean Parking 1' : 'Alihkan ke Magic Garden (#15)'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onToggleEntryRestriction}
+                      className="w-full px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors"
+                    >
+                      {entryRestricted ? 'Buka Pembatasan Gerbang A' : 'Aktifkan Pembatasan Gerbang A'}
+                    </button>
+                  </>
+                )}
+
+                {selectedHotspot.id === 'pin-18' && (
+                  <button
+                    type="button"
+                    onClick={onToggleExitB}
+                    className="w-full px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors"
+                  >
+                    {exitBOpen ? 'Tutup Pintu Keluar B' : 'Buka Pintu Keluar B Sekarang'}
+                  </button>
+                )}
+
+                {selectedHotspot.zoneId && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs">
+                    <button
+                      type="button"
+                      onClick={() => onToggleZoneAccessPause(selectedHotspot.zoneId!)}
+                      className={`px-3 py-2 rounded-lg border font-label text-label-sm transition-colors ${
+                        selectedZonePaused
+                          ? 'border-light-primary bg-primary-soft text-light-primary'
+                          : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container'
+                      }`}
+                    >
+                      {selectedZonePaused ? 'Buka Akses Masuk Zona' : 'Tahan Akses Masuk Zona'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRerouteZoneOverflow(selectedHotspot.zoneId!)}
+                      className="px-3 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors"
+                    >
+                      Alihkan Arus ke Zona Longgar
+                    </button>
+                  </div>
+                )}
+
+                {selectedHotspot.id === 'pin-5' && (
+                  <button
+                    type="button"
+                    onClick={onSimulateScan}
+                    className="w-full px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors"
+                  >
+                    Catat 1 Pemindaian Masuk Panggung
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  onClick={onToggleEntryRestriction}
-                  className="w-full px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors"
+                  onClick={handleReportSelected}
+                  className="w-full px-4 py-2 rounded-lg border border-light-primary bg-light-surface-container-lowest text-light-primary font-label text-label-sm hover:bg-primary-soft transition-colors"
                 >
-                  {entryRestricted ? 'Buka Pembatasan Gerbang A' : 'Aktifkan Pembatasan Gerbang A'}
+                  Laporkan Titik #{selectedHotspot.landmarkNumber} ke Staff
                 </button>
+
+                {spotReportedId === selectedHotspot.id && (
+                  <span
+                    role="status"
+                    className="font-body text-label-sm text-light-on-secondary-container bg-light-secondary-container px-3 py-1.5 rounded-lg text-left"
+                  >
+                    Notifikasi untuk {selectedHotspot.name} telah dikirim ke perangkat staf lapangan.
+                  </span>
+                )}
               </>
-            )}
-
-            {selectedHotspot.id === 'pin-18' && (
-              <button
-                type="button"
-                onClick={onToggleExitB}
-                className="w-full px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors"
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!quickNotes.trim()) return;
+                  onSubmitSituationReport?.(selectedHotspot.name, quickIssue, quickNotes.trim());
+                  setQuickNotes('');
+                  setQuickReportSaved(`Laporan situasi di #${selectedHotspot.landmarkNumber} terkirim ke Manager.`);
+                }}
+                className="flex flex-col gap-2 p-2.5 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant"
               >
-                {exitBOpen ? 'Tutup Pintu Keluar B' : 'Buka Pintu Keluar B Sekarang'}
-              </button>
-            )}
-
-            {selectedHotspot.zoneId && (
-              <div className="grid grid-cols-2 gap-gutter-xs">
-                <button
-                  type="button"
-                  onClick={() => onAdjustZoneCheckIn(selectedHotspot.zoneId!, -50)}
-                  className="px-3 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-label-sm hover:bg-light-surface-container transition-colors"
+                <span className="font-label text-label-sm text-light-primary">
+                  Lapor Situasi Titik #{selectedHotspot.landmarkNumber}
+                </span>
+                <select
+                  aria-label="Jenis kendala lapangan"
+                  value={quickIssue}
+                  onChange={(e) => setQuickIssue(e.target.value)}
+                  className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-low px-2.5 py-1.5 font-body text-label-sm text-light-on-surface focus:border-light-primary focus:outline-none"
                 >
-                  -50 Check-In
-                </button>
+                  <option value="Kepadatan Pengunjung Tinggi">Kepadatan Pengunjung Tinggi</option>
+                  <option value="Pintu Keluar Tertutup / Terhambat">Pintu Keluar Tertutup / Terhambat</option>
+                  <option value="Antrean Pemindaian Melambat">Antrean Pemindaian Melambat</option>
+                  <option value="Butuh Penambahan Staf">Butuh Penambahan Staf</option>
+                </select>
+                <input
+                  type="text"
+                  value={quickNotes}
+                  onChange={(e) => setQuickNotes(e.target.value)}
+                  placeholder="Tulis kondisi singkat di titik ini..."
+                  required
+                  className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-low px-2.5 py-1.5 font-body text-label-sm text-light-on-surface focus:border-light-primary focus:outline-none"
+                />
                 <button
-                  type="button"
-                  onClick={() => onAdjustZoneCheckIn(selectedHotspot.zoneId!, 50)}
-                  className="px-3 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-mono text-label-sm hover:bg-light-surface-container transition-colors"
+                  type="submit"
+                  className="w-full px-3.5 py-2 rounded-lg bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors"
                 >
-                  +50 Check-In
+                  Kirim Laporan Situasi
                 </button>
-              </div>
-            )}
-
-            {selectedHotspot.id === 'pin-5' && (
-              <button
-                type="button"
-                onClick={onSimulateScan}
-                className="w-full px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors"
-              >
-                + Simulasi Scan Masuk Panggung
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleReportSelected}
-              className="w-full px-4 py-2 rounded-lg border border-light-primary bg-light-surface-container-lowest text-light-primary font-label text-label-sm hover:bg-primary-soft transition-colors"
-            >
-              Laporkan Titik #{selectedHotspot.landmarkNumber} ke Staff
-            </button>
-
-            {spotReportedId === selectedHotspot.id && (
-              <span
-                role="status"
-                className="font-body text-label-sm text-light-on-secondary-container bg-light-secondary-container px-3 py-1.5 rounded-lg text-left"
-              >
-                Notifikasi untuk {selectedHotspot.name} telah dikirim ke perangkat staf lapangan.
-              </span>
+                {quickReportSaved && (
+                  <span
+                    role="status"
+                    className="font-body text-[11px] text-light-on-secondary-container bg-light-secondary-container px-2.5 py-1.5 rounded"
+                  >
+                    {quickReportSaved}
+                  </span>
+                )}
+              </form>
             )}
           </div>
         </aside>

@@ -343,7 +343,7 @@ export function LandingPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
               {/* Module 1: Capacity Monitoring */}
               <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-lg text-left">
                 <div className="flex flex-col gap-gutter-md">
@@ -362,7 +362,7 @@ export function LandingPage() {
 
                   <p className="font-body text-body-md text-light-on-surface-variant text-left">
                     Bandingkan tiket terjual dengan pengunjung aktual di tiap zona. Sistem memberi peringatan otomatis
-                    sebelum kapasitas melewati ambang aman.
+                    dan opsi pembatasan masuk per zona sebelum kapasitas melewati ambang aman.
                   </p>
                 </div>
 
@@ -373,12 +373,16 @@ export function LandingPage() {
                       <span>Okupansi</span>
                     </div>
                     <div className="flex items-center justify-between py-gutter-xs gap-gutter-sm">
-                      <span className="font-body text-body-sm text-light-on-surface">Amphitheater Utama</span>
+                      <span className="font-body text-body-sm text-light-on-surface">
+                        Bloomverse Main Stage (Biom Land)
+                      </span>
                       <span className="font-mono text-mono-md text-light-primary tabular-nums">92%</span>
                     </div>
                     <div className="flex items-center justify-between py-gutter-xs gap-gutter-sm border-t border-light-outline-variant">
-                      <span className="font-body text-body-sm text-light-on-surface">Taman Seni Nuanu</span>
-                      <span className="font-mono text-mono-md text-light-secondary tabular-nums">52%</span>
+                      <span className="font-body text-body-sm text-light-on-surface">
+                        Labyrinth Convention Center
+                      </span>
+                      <span className="font-mono text-mono-md text-light-primary tabular-nums">87%</span>
                     </div>
                   </div>
 
@@ -392,12 +396,62 @@ export function LandingPage() {
                 </div>
               </article>
 
-              {/* Module 2: Queue & Crowd Monitoring */}
+              {/* Module 2: Venue Diagram & Crowd Management */}
+              <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-lg text-left">
+                <div className="flex flex-col gap-gutter-md">
+                  <div className="flex items-center justify-between gap-gutter-md">
+                    <span className="font-label text-label-sm text-light-primary">
+                      VENUE DIAGRAM &amp; CROWD MANAGEMENT
+                    </span>
+                    <span className="material-symbols-outlined text-light-primary text-headline-md" aria-hidden="true">
+                      map
+                    </span>
+                  </div>
+
+                  <h3 className="font-headline text-headline-md text-light-on-surface">
+                    Diagram semi-3D &amp; pengerahan staf lapangan
+                  </h3>
+
+                  <p className="font-body text-body-md text-light-on-surface-variant text-left">
+                    Pantau kepadatan 20 titik venue pada peta semi-3D interaktif dan tugaskan staf lapangan langsung ke
+                    titik padat lewat papan deployment.
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-gutter-md">
+                  <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+                    <div className="flex items-center justify-between font-label text-label-sm text-light-on-surface-variant pb-gutter-xs border-b border-light-outline-variant">
+                      <span>Titik Diagram</span>
+                      <span>Kepadatan</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-gutter-sm py-gutter-xs">
+                      <span className="font-body text-body-sm text-light-on-surface">
+                        #5 Bloomverse Main Stage (Biom Land)
+                      </span>
+                      <span className="font-mono text-mono-md text-light-primary tabular-nums shrink-0">92%</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-gutter-sm py-gutter-xs border-t border-light-outline-variant">
+                      <span className="font-body text-body-sm text-light-on-surface">#15 Magic Garden (Aman)</span>
+                      <span className="font-mono text-mono-md text-light-secondary tabular-nums shrink-0">44%</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate('venue-diagram')}
+                    className="self-start px-4 py-2 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors duration-120 whitespace-nowrap"
+                  >
+                    Buka Venue Diagram →
+                  </button>
+                </div>
+              </article>
+
+              {/* Module 3: Queue & Crowd + Shuttle Rerouting */}
               <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-lg text-left">
                 <div className="flex flex-col gap-gutter-md">
                   <div className="flex items-center justify-between gap-gutter-md">
                     <span className="font-label text-label-sm text-light-secondary">
-                      QUEUE &amp; CROWD
+                      QUEUE &amp; CROWD • SHUTTLE REROUTING
                     </span>
                     <span
                       className="material-symbols-outlined text-light-secondary text-headline-md"
@@ -408,20 +462,20 @@ export function LandingPage() {
                   </div>
 
                   <h3 className="font-headline text-headline-md text-light-on-surface">
-                    Peta kepadatan &amp; kendali jalur antrean
+                    Kendali antrean gerbang &amp; pengalihan shuttle
                   </h3>
 
                   <p className="font-body text-body-md text-light-on-surface-variant text-left">
-                    Atur jumlah jalur pemindaian aktif, pantau titik padat pada peta semi-3D, dan tugaskan staf lapangan
-                    secara instan.
+                    Atur jumlah jalur pemindaian aktif, alihkan rute bus shuttle melewati halte padat, dan catat log
+                    pemindaian tiket secara real-time.
                   </p>
                 </div>
 
                 <div className="flex flex-col gap-gutter-md">
                   <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
                     <div className="flex items-center justify-between font-label text-label-sm text-light-on-surface-variant pb-gutter-xs border-b border-light-outline-variant">
-                      <span>Pemindaian Akses</span>
-                      <span>Waktu</span>
+                      <span>Pemindaian &amp; Shuttle</span>
+                      <span>Status</span>
                     </div>
                     <div className="flex items-center justify-between gap-gutter-sm py-gutter-xs">
                       <span className="font-body text-body-sm text-light-on-surface">Gerbang Timur #02 • Masuk</span>
@@ -430,10 +484,8 @@ export function LandingPage() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-gutter-sm py-gutter-xs border-t border-light-outline-variant">
-                      <span className="font-body text-body-sm text-light-on-surface">Pintu Utara #01 • Keluar</span>
-                      <span className="font-mono text-mono-md text-light-on-surface-variant tabular-nums shrink-0">
-                        18:13
-                      </span>
+                      <span className="font-body text-body-sm text-light-on-surface">Bus Loop A • Halte 1–3</span>
+                      <span className="font-label text-label-sm text-light-secondary shrink-0">Siap Reroute</span>
                     </div>
                   </div>
 
@@ -447,7 +499,7 @@ export function LandingPage() {
                 </div>
               </article>
 
-              {/* Module 3: Menu Operasional Staf */}
+              {/* Module 4: Menu Operasional Staf */}
               <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-lg text-left">
                 <div className="flex flex-col gap-gutter-md">
                   <div className="flex items-center justify-between gap-gutter-md">

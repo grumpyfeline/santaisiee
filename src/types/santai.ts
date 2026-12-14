@@ -1,4 +1,4 @@
-export type AppRoute = 'landing' | 'auth' | 'capacity' | 'crowd-queue' | 'staff';
+export type AppRoute = 'landing' | 'auth' | 'capacity' | 'venue-diagram' | 'crowd-queue' | 'staff';
 
 export type UserRole = 'admin' | 'staff';
 
@@ -201,3 +201,49 @@ export interface DeploymentActivityEntry {
   deploymentId?: string;
   locationName?: string;
 }
+
+/* Shuttle Rerouting Types */
+
+export type ShuttleCorridorStatus = 'Normal' | 'Rerouted' | 'Delayed';
+
+export interface ShuttleStopOption {
+  id: string;
+  label: string;
+  shortLabel: string;
+  mapPointNumber: string;
+  mapPinId: string;
+  zoneId?: string;
+  xPct: number;
+  yPct: number;
+}
+
+export interface ShuttleRouteUnit {
+  id: string;
+  name: string;
+  vehicleCode: string;
+  capacitySeats: number;
+  passengerLoad: number;
+  headwayMinutes: number;
+  status: ShuttleCorridorStatus;
+  defaultStops: string[];
+  activeStops: string[];
+  bypassedStop?: string;
+  reroutedToStop?: string;
+  bypassPinId?: string;
+  targetPinId?: string;
+  rerouteReason?: string;
+  waitingAtPrimaryStop: number;
+  updatedAt: string;
+}
+
+export interface ShuttleRerouteLog {
+  id: string;
+  timestamp: string;
+  unitName: string;
+  fromStop: string;
+  toStop: string;
+  reason: string;
+  movedPassengers: number;
+  statusLabel: 'Dialihkan' | 'Dipulihkan';
+}
+
